@@ -1,0 +1,124 @@
+# Data Dictionary
+
+Last updated: 2026-12-20. **Status: template + known requirements only.** No Supabase table or column names and no
+MongoDB collections are recorded here because none have been investigated or designed. They are filled in during
+Phase 2 (source) and Phase 3 (destination). **Do not invent names; leave `UNKNOWN` until verified.**
+
+Never record credentials, tokens or connection strings here. Use only safe, non-sensitive example values.
+
+---
+
+## 1. How to document a table or collection
+
+Copy this block once per Supabase table (Phase 2) and once per MongoDB collection (Phase 3).
+
+```
+### <system>: <table or collection name>
+
+- Purpose:
+- System: Supabase | MongoDB
+- Primary / unique key:
+- Relationships (FK → table.column, or reference field):
+- Row count / date coverage / last refreshed (as of <date>):
+- Dashboard usage (which tab / metric):
+
+| Field | Data type | Nullable | Key | Example (safe) | Source system / source field | Destination mapping | Transformation rules | Dashboard usage |
+| ----- | --------- | -------- | --- | -------------- | ---------------------------- | ------------------- | -------------------- | --------------- |
+```
+
+Source tables inventoried so far: **none**. Destination collections designed so far: **none**.
+
+---
+
+## 2. Known requirements (what the dashboard needs)
+
+Derived from the implemented front-end domain model (`src/modules/pacing/types.ts`, `calculations.ts`). The "Source"
+column is `UNKNOWN` until Phase 2 identifies it. **Phase 2 acceptance requires each row to have a source or a
+documented gap.**
+
+### 2.1 Entities and dimensions
+
+| Dashboard field | Meaning | Type in current fixtures | Used by | Source (Supabase) |
+| --- | --- | --- | --- | --- |
+| Account id / name | Google Ads account (dealer) | string | all tabs; account links | UNKNOWN |
+| Manager | Person managing the account | string (5 distinct in fixtures) | filter, Pacing table | UNKNOWN |
+| Account category | Grouping of accounts | string (5 distinct) | filter | UNKNOWN |
+| Account status | active / paused / removed | enum | KPI "Accounts (Active + Paused)" excludes removed | UNKNOWN |
+| Location | Geographic grouping (state-like value) | string (12 distinct) | filter, By Location | UNKNOWN — account-level and/or campaign-level? |
+| Campaign id / name | Google Ads campaign | string | By Campaign, campaign filter | UNKNOWN |
+| Campaign category | e.g. Make/Manufacturer, Dealer/Generic, Type New, Shopping, PMax… | string (18 distinct) | filter, By Category | UNKNOWN — derived from campaign name or stored? |
+| Campaign type | Search / PMax / Shopping / Local-Smart / Demand Gen (shown in header subtitle) | — | informational | UNKNOWN |
+
+### 2.2 Budget data
+
+| Dashboard field | Meaning | Notes | Source |
+| --- | --- | --- | --- |
+| Account monthly budget | Monthly budget per account from the "master sheet" | `null` = no budget on file ("No budget on file" badge) | UNKNOWN (budget master data source is an open Phase 2 question) |
+| Campaign budget ("Amount") | Monthly budget per campaign from the sheet | `null` = none on file | UNKNOWN |
+
+### 2.3 Daily metrics (per campaign per day, needed for any date range and for the compare period)
+
+| Dashboard field | Meaning | Source |
+| --- | --- | --- |
+| Spend | Cost; the UI displays it with a `$` prefix, the source currency is UNKNOWN | UNKNOWN |
+| Clicks | | UNKNOWN |
+| Impressions | | UNKNOWN |
+| Conversions | May be fractional (e.g. `3,001.7`) | UNKNOWN |
+| Last-day spend / clicks | Values for "yesterday" (the last finalized day) | UNKNOWN (derivable from daily rows) |
+
+Phase 1 fixtures hold only **aggregated** per-campaign totals for two fixed periods (Dec 1–19 2026 and Nov 1–30 2026).
+Real data must be daily so any range can be computed; Phase 2 must confirm daily grain, history depth, currency,
+timezone and finalization lag.
+
+### 2.4 Derived metrics (current definitions, implemented in `src/modules/pacing/calculations.ts`)
+
+These are the dashboard's business definitions today. Phase 5 must reproduce them server-side with one shared
+definition. Confirm with the owner that they are correct for real data.
+
+| Metric | Definition as implemented |
+| --- | --- |
+| Expected spend | `budget × Σ(days of the range inside each calendar month ÷ days in that month)`; `null` without a budget |
+| Pacing % | `spend ÷ expected × 100` |
+| Compare pacing % | `compare-period spend ÷ (budget × compare-period month share) × 100` |
+| Per-day spend needed | `(budget − spend) ÷ days remaining in the month`; shown only when the current range is month-to-date (starts on the 1st, ends yesterday or earlier) and budget remains; otherwise "—" |
+| CPC | `spend ÷ clicks` |
+| CTR | `clicks × 100 ÷ impressions` |
+| Last-day CPC | `last-day spend ÷ last-day clicks` |
+| Share of total (`% of Total`) | `row spend ÷ total spend of all rows` |
+| Change indicator | percent change current vs compare; colour rules: spend and pacing neutral, clicks/impressions/CTR/conversions higher-is-better, CPC lower-is-better |
+| Pacing colour band | green 85–115, amber 60–85 and 115–140, red <60 or >140 (on the rounded value) |
+| KPI buckets | "<85%", "85–110%", ">110%" pacing (account rows, excluding removed accounts) |
+| Account budget under campaign filters | When a campaign-level filter is active, the account budget shown is scoped to the matching campaigns' budget share |
+
+Placeholder (fixture-only, to be removed in Phase 5): metrics for custom ranges are scaled by `days/19` (current) and
+`days/30` (compare).
+
+### 2.5 Reference "today"
+
+`REFERENCE_TODAY = "2026-12-20"` in `src/modules/pacing/configuration.ts` fixes "today" for the fixtures. Real data
+integration must replace it with the real current date in the agreed timezone (UNKNOWN — Phase 2).
+
+---
+
+## 3. Source tables (Supabase) — to be populated in Phase 2
+
+_None documented yet._
+
+## 4. Destination collections (MongoDB) — to be populated in Phase 3
+
+_None designed yet._
+
+## 5. Source-to-destination mapping — to be populated in Phase 2/3
+
+_Not started. Requires owner approval before Phase 3 implementation._
+
+## 6. Open data questions (to answer in Phase 2)
+
+1. Which tables hold daily Google Ads metrics, and at what grain (account / campaign / ad group / day)?
+2. How are accounts, managers, account categories and locations stored, and are they historical or current-only?
+3. How are campaign categories assigned (stored column, rule on campaign name, sheet mapping)?
+4. Where does budget master data live (Supabase table, Google Sheet, other) and how often does it change?
+5. Date types, timezone and currency conventions; when is a day "final"?
+6. History depth, gaps, duplicates and late-arriving corrections.
+7. Do removed/paused accounts keep history?
+8. Is there an existing definition of "No-Budget" accounts and of "Issues & Flags" (needed for Phase 6)?
