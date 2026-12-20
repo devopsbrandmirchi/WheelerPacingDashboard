@@ -24,8 +24,7 @@ category, location and campaign. Target stack is Next.js + Supabase (source) + M
 - **Phase 2 (Supabase discovery): not started — this is the next phase.**
 - There is **no** backend, no Route Handlers, no Supabase or MongoDB code, no environment variables, no deployment.
   Everything the UI shows comes from two bundled JSON files.
-- Git: the repository has one commit ("Initial commit from Create Next App"); all Phase 1 work is uncommitted
-  (see [PROJECT_STATUS.md](PROJECT_STATUS.md) Known issues).
+- Git: branch `main`; the Phase 1 application and the documentation are committed (see `git log`).
 
 ## 3. Technology stack (from `package.json`)
 
@@ -150,8 +149,8 @@ Begin Phase 2, strictly **read-only** (see IMPLEMENTATION_ROADMAP.md for the 15 
 
 Do **not** start MongoDB design/integration, synchronization or any schema change before Phase 2 is accepted.
 
-Housekeeping the owner may want first: commit the current working tree; store the original reference screenshots in
-the repository (see PROJECT_STATUS "Decisions awaiting approval").
+Housekeeping the owner may want first: store the original reference screenshots in the repository (see
+PROJECT_STATUS "Decisions awaiting approval") and add a git remote for backup.
 
 ## 14. Files to inspect before starting
 
@@ -167,7 +166,7 @@ the repository (see PROJECT_STATUS "Decisions awaiting approval").
 See "Known differences and limitations" in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) and "Known issues"
 in [PROJECT_STATUS.md](PROJECT_STATUS.md). In short: fixture data only; manual (not numeric) visual verification;
 no reference screenshots for Location/Campaign; placeholder buttons; client-side calculation over all data; desktop
-layouts only; uncommitted work; reference images not in the repository.
+layouts only; reference images not in the repository.
 
 ## 16. Rules for modifying existing functionality
 

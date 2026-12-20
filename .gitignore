@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# visual-comparison scratch output and Playwright artefacts
+/tools/out/
+/tools/crops/
+/test-results/
+/playwright-report/

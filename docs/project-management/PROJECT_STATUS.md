@@ -42,9 +42,9 @@ about Supabase/MongoDB/Vercel.
 
 ## Known issues
 
-1. **All Phase 1 work is uncommitted.** `git log` shows a single commit ("Initial commit from Create Next App");
-   the application, tests, scripts and docs are modified/untracked working-tree files. A commit (or backup) is
-   recommended before any further work. Not done in this session because it was not requested.
+1. ~~All Phase 1 work is uncommitted.~~ **Resolved 2026-12-20:** documentation and the Phase 1 application, tests and
+   scripts are now committed on `main` (see `git log`). No remote is configured in this repository as far as verified,
+   so there is no off-machine backup yet.
 2. **The original reference screenshots are not in the repository.** `tools/compare.mjs` reads them from a Cursor
    assets folder on the original developer's machine (hard-coded Windows path). Downscaled copies exist only inside
    `docs/screenshots/compare-*.png`. Without the originals the visual comparison cannot be repeated.
