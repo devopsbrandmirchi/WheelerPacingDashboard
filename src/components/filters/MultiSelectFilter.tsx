@@ -53,8 +53,20 @@ export function MultiSelectFilter({ label, options, selected, onChange, searchab
     return filtered.slice(0, MAX_VISIBLE_OPTIONS);
   }, [options, query]);
 
-  const toggle = (value: string) =>
-    onChange(selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]);
+  // Empty selection means "All", so every option is shown as checked in that state.
+  const isAll = selected.length === 0;
+  const isChecked = (value: string) => isAll || selected.includes(value);
+
+  const toggle = (value: string) => {
+    if (isAll) {
+      // Unchecking one item from the "All" state selects everything else.
+      onChange(options.map((o) => o.value).filter((v) => v !== value));
+      return;
+    }
+    const next = selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value];
+    // Selecting every option is equivalent to "All".
+    onChange(next.length === options.length ? [] : next);
+  };
 
   return (
     <div className="wd-filter">
@@ -85,9 +97,9 @@ export function MultiSelectFilter({ label, options, selected, onChange, searchab
             )}
             <ul className="wd-multiselect__list" id={listId} role="listbox" aria-multiselectable>
               {visible.map((o) => (
-                <li key={o.value} role="option" aria-selected={selected.includes(o.value)}>
+                <li key={o.value} role="option" aria-selected={isChecked(o.value)}>
                   <label className="wd-multiselect__item">
-                    <input type="checkbox" checked={selected.includes(o.value)} onChange={() => toggle(o.value)} />
+                    <input type="checkbox" checked={isChecked(o.value)} onChange={() => toggle(o.value)} />
                     <span>{o.label}</span>
                   </label>
                 </li>
