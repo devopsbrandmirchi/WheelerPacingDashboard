@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated:** 2026-12-21 (architecture decision: Supabase only, MongoDB removed — documentation-only session)
+**Last updated:** 2026-12-21 (Overview page added from the Excel workbook — TD-009; earlier the same day: architecture decision Supabase only, MongoDB removed)
 **Update this file at the end of every development session and whenever a phase starts, finishes or changes status.**
 
 ## Architecture decision (2026-12-21, TD-008)
@@ -17,7 +17,7 @@ has been reduced from seven to six phases accordingly. Nothing about this decisi
 | Current phase | **Phase 2 – Supabase Database Discovery and Data Audit** |
 | Phase 2 status | **NOT STARTED** (it is the next phase; no discovery work has begun) |
 | Last completed phase | **Phase 1 – Pacing Dashboard UI: COMPLETED – CONDITIONALLY ACCEPTED** |
-| Current development task | None in progress. The 2026-12-21 session only revised documentation (no application code touched). |
+| Current development task | None in progress. 2026-12-21: delivered the read-only **Overview** page (`/overview`, from the Excel workbook, TD-009) — an owner-approved addition outside the Phase 1 Pacing UI; it does not start Phase 2 and uses no Supabase. |
 | Next task | Start Phase 2 (see [DEVELOPER_HANDOVER.md](DEVELOPER_HANDOVER.md) §13), after the owner provides read-only Supabase access |
 
 ## Completed deliverables (verified against the repository, 2026-12-20)
@@ -26,6 +26,33 @@ has been reduced from seven to six phases accordingly. Nothing about this decisi
 - Phase 1 documentation: `docs/DESIGN_SPECIFICATION.md`, `docs/COMPONENT_ARCHITECTURE.md`,
   `docs/VISUAL_ACCEPTANCE_REPORT.md`, `docs/screenshots/`.
 - Project-management documentation set (this directory).
+
+## Pacing account inner page (implemented 2026-12-21, TD-010)
+
+- Clicking an account name on the Pacing tab opens `/pacing/[accountId]` (the Pacing views scoped to that account, By Campaign first). Owner-approved narrow exception to TD-007; the existing 11 Pacing tests are unchanged, 1 test added.
+
+## Overview page (implemented 2026-12-21, TD-009)
+
+- Route `/overview`, opened from the main "Overview" button (the "Budget Sheet" button is unchanged and inert) (Overview, Manager Rollup, Accounts; each account name opens its own inner page `/overview/[dealerId]` with the campaign allocation; each manager name opens `/overview/managers/[manager]`), read-only, current theme.
+- Data: `npm run import:budget -- "<path to xlsx>"` writes a git-ignored JSON snapshot + import report (real dealer data,
+  public repo). Without the snapshot the page shows a "no snapshot" message and the Overview data tests skip.
+- Verified 2026-12-21 on this working tree: `npx tsc --noEmit` PASS, `npm run lint` PASS, `npm run build` PASS
+  (`/overview`, `/pacing`, `/_not-found`; `/` redirects), `npx playwright test` PASS — 47 passed (12 Pacing + 15 Overview + 16 filter audit + 4 sorting audit,
+  with `CHROME_PATH` pointing at Chrome and `npx next start -p 3100` running).
+- Open: how the snapshot reaches a Vercel build (Phase 6) or whether Supabase replaces it (Phase 4); import warnings
+  (e.g. category "Generic", dealers whose % ≠ 100%) are for the owner to fix in the workbook.
+
+## MongoDB: `dealers`, `managers`, `categories` collections (TD-011, 2026-12-21)
+
+- Lookup collections added on request: `managers` (9) and `categories` (7 account categories), `{ _id, name }`, derived from the roster; `dealers` unchanged.
+
+- Owner-approved scoped partial reversal of TD-008: MongoDB Atlas (`wheeler_pacing`) holds only `dealers` (112 documents:
+  dealerName, manager, category, googleAdsId, accountPresentIn, ga4PropertyId, homePageLink, budget, accountStatus) from
+  the Budget Sheet roster. The Atlas sample database `sample_mflix` was dropped. Implemented and run:
+  `scripts/seed-mongodb.mjs` (`npm run seed:mongodb`), `src/server/mongo/`. UI unchanged (still reads fixtures). Env
+  vars: `MONGODB_URI`, `MONGODB_DB`.
+- Verified 2026-12-21: `npx tsc --noEmit`, `npm run lint`, `npm run build` PASS; `npx playwright test` 50 passed (47 existing + 3 dealers-mapping tests in `tests/mongo-mapping.spec.ts`); seed run: 112 documents in `wheeler_pacing.dealers`, D001 read back correctly.
+- **Pending (owner):** rotate the Atlas database user's password (it was shared in chat) and update `MONGODB_URI` in `.env.local`.
 
 ## Pending deliverables
 
@@ -64,6 +91,7 @@ about Supabase/Vercel.
 
 ## Blockers
 
+- MongoDB (TD-011): the Atlas password was shared in chat and must be rotated by the owner.
 - None for documentation work.
 - For Phase 2: read-only access to the existing Supabase project (and a safe way to hold its credentials locally,
   never in the repository) is required and has not been provided or verified.
@@ -81,5 +109,7 @@ about Supabase/Vercel.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-21 | TD-011: MongoDB Atlas holds only a `dealers` collection (112 dealers, 9 roster fields; scoped partial reversal of TD-008). `sample_mflix` dropped. Seed script and server-only helper added and run. UI unchanged. |
+| 2026-12-21 | Overview page added (TD-009): read-only view of the master Excel workbook via a git-ignored JSON snapshot. Pacing UI, fixtures and phase status unchanged. |
 | 2026-12-21 | Architecture decision TD-008: Supabase PostgreSQL is the sole database; MongoDB Atlas and synchronization cancelled (supersedes TD-003). Roadmap revised to six phases. Phase 1 status unchanged; Phase 2 remains next, not started. Documentation only. |
 | 2026-12-20 | Phase 1 completed, conditionally accepted. Project-management documentation created. Phase 2 designated next/current, not started. |

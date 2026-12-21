@@ -55,7 +55,7 @@ docs/
   VISUAL_ACCEPTANCE_REPORT.md   comparison with reference screenshots, known differences
   screenshots/                  implementation captures (4 tabs × 4 viewports) + reference-vs-implementation stacks
   project-management/           this documentation set
-src/app/                        layout.tsx, globals.css, page.tsx (redirects to /pacing), pacing/page.tsx
+src/app/                        layout.tsx, globals.css, pacing/page.tsx  (`/` → `/pacing` redirect is in next.config.ts)
 src/components/                 layout/, filters/, dashboard/, tables/
 src/modules/pacing/             types, configuration, dates, calculations, aggregation, filtering, formatters,
                                 usePacingDashboard.ts, fixtures/

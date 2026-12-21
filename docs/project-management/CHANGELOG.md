@@ -8,6 +8,30 @@ Categories: `phase` · `feature` · `architecture` · `database` · `security` �
 
 ## 2026-12-21
 
+- **database** — **MongoDB `managers` and `categories` tables (TD-011 amendment).** Added to `wheeler_pacing` next to `dealers`: `managers` (9 documents) and `categories` (7 account categories), each `{ _id, name }` with validator and unique name index, derived from the roster by `scripts/seed-mongodb.mjs`. Server-only `getManagers()` / `getCategories()` added; 1 new mapping test. `dealers` unchanged.
+- **database** — **MongoDB Atlas `dealers` collection (TD-011, scoped partial reversal of TD-008).** Dropped the Atlas sample database `sample_mflix`; created `wheeler_pacing.dealers` (validator + indexes) with 112 dealers and 9 fields (dealerName, manager, category, googleAdsId, accountPresentIn, ga4PropertyId, homePageLink, budget, accountStatus) from the Budget Sheet roster. `scripts/seed-mongodb.mjs` (`npm run seed:mongodb`), pure mapping `src/server/mongo/mapping.mjs`, server-only `getDealers()` in `src/server/mongo/`. Replaces the earlier managers/accounts/accountBudgets design. No campaigns/metrics in MongoDB; UI unchanged (still reads fixtures). Connection string only via `MONGODB_URI` (git-ignored `.env.local`).
+- **fix** — Dev-only hydration-mismatch warning on /pacing: a browser extension (QuillBot, data-qb-installed) adds attributes to <html> before React hydrates. suppressHydrationWarning added to <html>/<body> in src/app/layout.tsx; no app data or rendering code was at fault.
+- **feature** — **Visible ascending / descending sort on every table.** Every sortable header now shows an arrow (faint up/down when idle, solid for the active direction, drawn with CSS), the active sort is always shown (also the default order), headers can be sorted from the keyboard, and the Pacing, Overview, Manager Rollup, Accounts and account campaign tables are covered by 	ests/sorting.spec.ts (4 tests: every column toggles ascending/descending and the rows really are in order). Playwright expect timeout raised to 10 s. 47 tests pass.
+- **feature** — **Search box in every filter dropdown.** All multi-select filters (Pacing and Overview pages, account campaign filters) now show a search box, and the Value-filter "value" dropdown (up to 1,644 entries) is a searchable single-select (SearchableSelect, additive CSS, same look and width). Short fixed lists (operators, metric, dimension, date presets) stay native selects. 2 new tests; 43 Playwright tests pass.
+- **test** — Filter audit 	ests/filters.spec.ts (15 tests): every Pacing filter (Manager, Account, Account Category, Campaign Category, Location, Campaign, Search, Pacing %, Value filters, Clear all, date presets/custom/Apply) checked against counts computed directly from the fixture JSON. All pass; no application bug found. 41 Playwright tests pass.
+- **feature** — **Manager inner page (TD-009).** Manager names on the Overview page (Manager Rollup, manager x category table, manager cards, Accounts tab) are links to /overview/managers/[manager]: Overview and Accounts views scoped to that manager's accounts, with Back / Clear manager filter. One new Playwright test; 26 tests pass.
+- **feature** — **Pacing account inner page (TD-010).** Account names in the Pacing table now open `/pacing/[accountId]`:
+  the existing Pacing views scoped to that account (By Campaign first), with the account name and "Clear account filter"
+  in the sub-nav and a "Back to account rollup" link. Owner-approved narrow exception to TD-007; no restyling. One new
+  Playwright test; 25 tests pass.
+
+- **feature** — **Overview page (TD-009).** New read-only `/overview` route opened from the existing main "Overview"
+  button (the "Budget Sheet" button is unchanged and inert; first built under `/budget-sheet`, moved the same day at the owner's request), with Overview, Manager Rollup and Accounts sub-tabs (each account name opens its own inner page `/overview/[dealerId]` with Campaigns / By Category / By Location sub-tabs) built from
+  `All Dealers Pacing Sheets - Master.xlsx` (112 dealers, 1,599 campaign rows, active budget $397,810; figures match the
+  owner's reference screenshots). `npm run import:budget` converts the workbook into a JSON snapshot and an import
+  report; irregularities (e.g. 9 rows with category "Generic", 4 dealers whose % does not add up to 100%, shared Google
+  Ads IDs) are flagged, not corrected. Logic in `src/modules/budgetSheet`. Visual change approved by the owner; current
+  light theme kept (additive CSS only); Pacing page and fixtures unchanged. Snapshot and report are git-ignored
+  (public repository, real dealer data).
+- **test** — Added `tests/overview.spec.ts` (6 data/summary tests, 7 page tests). Full run: `tsc --noEmit`,
+  `npm run lint`, `npm run build` pass; 24 Playwright tests pass (11 existing Pacing tests unchanged + 13 new).
+- **docs** — Added TD-009, data dictionary §7 (workbook structure and irregularities) and status/handover updates.
+
 - **architecture** — **Decision TD-008: Supabase PostgreSQL is the sole database; MongoDB Atlas removed.** The
   dashboard will read directly from the existing Supabase database through a server-side Next.js data-access layer
   (Supabase JS client, Route Handlers/server components, Zod validation; Vitest + Playwright testing). Service-role key

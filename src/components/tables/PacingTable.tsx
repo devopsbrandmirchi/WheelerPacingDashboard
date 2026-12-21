@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo } from "react";
 import type { PacingRow } from "@/modules/pacing/types";
 import { DataTable, type Column } from "./DataTable";
@@ -31,9 +32,9 @@ export function PacingTable({ rows }: { rows: PacingRow[] }) {
         align: "left",
         sortValue: (r) => r.name,
         cell: (r) => (
-          <a className="wd-link wd-name" href="#" onClick={(e) => e.preventDefault()}>
+          <Link className="wd-link wd-name" href={`/pacing/${r.key}`}>
             {r.name}
-          </a>
+          </Link>
         ),
       },
       textColumn("manager", "Manager", 81, (r) => r.manager),

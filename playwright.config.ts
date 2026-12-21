@@ -10,6 +10,8 @@ const baseURL = process.env.PW_BASE_URL ?? "http://localhost:3100";
 export default defineConfig({
   testDir: "./tests",
   timeout: 30_000,
+  // many tests re-render 1,644 campaigns per interaction; leave headroom when workers run in parallel
+  expect: { timeout: 10_000 },
   fullyParallel: true,
   reporter: [["list"]],
   use: {

@@ -2,7 +2,7 @@
 
 ```
 src/
-  app/                       layout.tsx, globals.css, page.tsx (→ /pacing), pacing/page.tsx
+  app/                       layout.tsx, globals.css, pacing/page.tsx   (`/` → `/pacing` redirect is in next.config.ts)
   styles/dashboard.css       the visual system (see DESIGN_SPECIFICATION.md)
   modules/pacing/            all business logic — no JSX
     types.ts                 domain types (Account, Campaign, PacingRow, DashboardFilters, ValueFilter, …)

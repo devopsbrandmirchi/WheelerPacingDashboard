@@ -121,6 +121,83 @@ for history only; it must not be followed.
 - **Implementation status:** none. This is a documented decision only; no Supabase client, route handler or
   environment variable exists in the repository.
 
+## TD-009: Overview page: read-only view of the master Excel workbook (snapshot)
+
+- **Date:** 2026-12-21
+- **Status:** **Approved by the owner** (plan "Budget Sheet viewer", owner answers: read-only page, one-time snapshot
+  conversion, budget-only content, current theme unchanged; **amended 2026-12-21: the page lives under the main "Overview"
+  button, not under "Budget Sheet"**)
+- **Context:** The owner holds `All Dealers Pacing Sheets - Master.xlsx` (roster of 112 dealers, 17 campaign categories and
+  one budget-allocation sheet per dealer). It contains budgets only (no spend, clicks or impressions).
+- **Decision:** Add a separate `/overview` route, opened from the existing "Overview" main-navigation button, that
+  displays the workbook read-only in three sub-tabs (Overview, Manager Rollup, Accounts); each account name opens an inner page `/overview/[dealerId]` and each manager name opens `/overview/managers/[manager]` (that manager's accounts), both prerendered from the snapshot). The
+  workbook is converted by `npm run import:budget` into a JSON snapshot that the page reads at build time. All logic is
+  in `src/modules/budgetSheet` (no framework imports). Irregularities in the workbook are flagged, never corrected.
+- **Relationship to TD-007 (frozen Pacing UI):** the Pacing page, its fixtures, styles and behaviour are unchanged. Only
+  additive CSS (`.wd-section`, `.wd-card*`, `.wd-badges`, `.wd-notes*`, `.wd-btn-back`, `.wd-breakdowns`, `.wd-filters--inline`
+  in `dashboard.css`, using existing theme tokens) and the main navigation wiring (`MainNavigation` now routes between
+  Pacing and Overview) were added. The "Budget Sheet" button is unchanged (still an inert placeholder; no `/budget-sheet` route). The screenshots used as layout reference are dark; the page deliberately keeps the
+  current light navy/beige theme.
+- **Data handling:** the snapshot (`src/modules/budgetSheet/data/budget-sheet.json`) and the import report
+  (`docs/project-management/BUDGET_SHEET_IMPORT_REPORT.md`) contain real dealer names and Google Ads / GA4 IDs and the
+  GitHub repository is **public**, so both are **git-ignored**. Consequence: a fresh clone shows a "no snapshot" message on
+  the page until `npm run import:budget` is run, the data tests skip, and a Vercel deployment would need the snapshot
+  produced at build time (open item for Phase 6, or replaced by Supabase data in Phase 4).
+- **Does not change:** TD-008. Supabase remains the only database for live data; this page is a static view of a file.
+- **Implementation status:** implemented 2026-12-21 (see CHANGELOG).
+
+
+## TD-010: Pacing account inner page (`/pacing/[accountId]`) — narrow exception to TD-007
+
+- **Date:** 2026-12-21
+- **Status:** **Approved by the owner** (request: clicking an account name on the Pacing tab must open an inner page,
+  following the reference screenshot of the account drill-down)
+- **Decision:** The account names in the Pacing table are now real links to `/pacing/[accountId]` (previously inert
+  `href="#"`). That route renders the existing Pacing dashboard scoped to one account: it starts on the By Campaign tab
+  with the Account filter preselected, shows the account name before the sub-tabs, a "Clear account filter" link, a
+  "Back to account rollup" link and an "<Account> — campaigns" heading. All four sub-tabs, the date controls, filters and
+  calculations are reused unchanged. One page per fixture account is prerendered (`generateStaticParams`).
+- **Relationship to TD-007:** no restyling or re-layout of the Pacing page. Only behaviour of the account link and the
+  optional account header on the sub-nav were added (reusing the additive `.wd-subnav__label` / `.wd-btn-back` CSS).
+- **Not included:** filters and dates are not carried between pages (the inner page starts with the default period).
+- **Implementation status:** implemented 2026-12-21 (see CHANGELOG).
+
+## TD-011: MongoDB Atlas holds only `dealers`, `managers` and `categories` (scoped partial reversal of TD-008)
+
+> **Amendment 2026-12-21 (owner request "need a table Manager and Categories"):** two lookup collections were added next
+> to `dealers`: `managers` (9 distinct managers) and `categories` (7 distinct **account** categories: RV, Boats,
+> Powersports, Service, Motorcycle, Auto, Apartment), each `{ _id: slug, name }` with a unique index on `name`, derived
+> from the roster. They are standalone lookups; `dealers` is unchanged (no `managerId` / `categoryId` links). Where the
+> text below says "exactly one collection", read "exactly these three".
+
+- **Date:** 2026-12-21 (revised the same day: first three collections from fixtures, then one `dealers` collection)
+- **Status:** **Approved by the owner** (requests: "in db add manager, accounts, accounts budget, not other things";
+  then: the nine roster fields below, "remove the old data from db", "create those tables in DB"; owner chose one
+  `dealers` collection and dropping the `sample_mflix` sample database)
+- **Amends:** TD-008 (only for the one collection below). **Does not revive** TD-003 (no reporting database, no
+  Supabase-to-MongoDB synchronization).
+- **Decision:** An existing MongoDB Atlas cluster stores exactly one collection, `dealers` (database `wheeler_pacing`).
+  Nothing else (campaigns, daily metrics, spend, clicks, impressions, conversions) is stored there. Supabase PostgreSQL
+  remains the source for Google Ads data. The collection is seeded idempotently from the roster of the Budget Sheet
+  snapshot (`src/modules/budgetSheet/data/budget-sheet.json`, 112 dealers) by `scripts/seed-mongodb.mjs`. The earlier
+  fixture-based `managers` / `accounts` / `accountBudgets` design is superseded and removed.
+- **Data model:** `dealers { _id (dealer id), dealerName, manager, category, googleAdsId, accountPresentIn,
+  ga4PropertyId, homePageLink, budget, accountStatus }` with a `$jsonSchema` validator and indexes on `manager`,
+  `accountStatus`, `googleAdsId`. Empty cells are `null`. The snapshot is git-ignored (real dealer data, public
+  repository); the data lives only in the database.
+- **Old data removed (2026-12-21):** the Atlas sample database `sample_mflix` was dropped.
+- **Access and secrets:** the connection string is read from the server-side environment variable `MONGODB_URI`
+  (git-ignored `.env.local`; Vercel project settings in production). It is never committed, logged or written in docs
+  (TD-006). The data-access helpers in `src/server/mongo/` are server-only.
+- **Relationship to TD-007:** no UI change. The UI still reads the fixtures; switching it to MongoDB reads would be a
+  separate task needing owner approval.
+- **Open items:** database name (default `wheeler_pacing`, override with `MONGODB_DB`); Atlas IP allow-list for Vercel;
+  the credential first shared in chat must be rotated.
+- **Implementation status:** implemented and run 2026-12-21: 112 documents in `wheeler_pacing.dealers`; the Atlas
+  credential must still be rotated (it was shared in chat).
+
+---
+
 ---
 
 ## Implementation-level choices already present in the code (recorded for transparency)
@@ -137,6 +214,7 @@ problems. Source of truth: the referenced files.
 | Pacing colour bands differ from KPI buckets | `configuration.ts` | Inferred from the screenshots |
 | Synthetic fixtures generated by script | `scripts/generate-fixtures.mjs` | Fitted to reference values; not real data |
 | Playwright runs against `next start` on port 3100 | `playwright.config.ts` | Requires a prior build |
+| `exceljs` (dev dependency) reads the workbook | `scripts/import-budget-sheet.mjs` | Only used by the import script (TD-009) |
 
 Zod (validation) and Vitest (unit/integration testing) are part of the intended stack (TD-008) but are **not yet
 installed**; Playwright is installed.

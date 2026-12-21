@@ -82,11 +82,19 @@ export interface PacingDashboard {
   totalAccountCount: number;
 }
 
-export function usePacingDashboard(): PacingDashboard {
-  const [activeTab, setActiveTab] = useState<PacingSubTab>("pacing");
+/**
+ * @param accountId when set (account inner page `/pacing/[accountId]`), the dashboard starts scoped to that single account
+ * on the By Campaign tab; otherwise it is the normal all-accounts Pacing page.
+ */
+export function usePacingDashboard(accountId?: string): PacingDashboard {
+  const initialFilters = useMemo<DashboardFilters>(
+    () => (accountId ? { ...EMPTY_FILTERS, account: [accountId] } : EMPTY_FILTERS),
+    [accountId],
+  );
+  const [activeTab, setActiveTab] = useState<PacingSubTab>(accountId ? "campaign" : "pacing");
   const [draftPeriod, setDraftPeriod] = useState<PeriodState>(INITIAL_PERIOD);
   const [appliedPeriod, setAppliedPeriod] = useState<PeriodState>(INITIAL_PERIOD);
-  const [filters, setFilters] = useState<DashboardFilters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<DashboardFilters>(initialFilters);
 
   const editDraft = useCallback((fn: (d: PeriodState) => PeriodState) => setDraftPeriod((d) => normalize(fn(d))), []);
 
@@ -122,7 +130,7 @@ export function usePacingDashboard(): PacingDashboard {
   }, [draftPeriod]);
 
   const updateFilters = useCallback((patch: Partial<DashboardFilters>) => setFilters((f) => ({ ...f, ...patch })), []);
-  const clearAllFilters = useCallback(() => setFilters(EMPTY_FILTERS), []);
+  const clearAllFilters = useCallback(() => setFilters(initialFilters), [initialFilters]);
   const addValueFilter = useCallback(
     (filter: Omit<ValueFilter, "id">) =>
       setFilters((f) => ({

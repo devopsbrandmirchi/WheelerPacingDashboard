@@ -128,3 +128,29 @@ for (const [w, h] of [
     }
   });
 }
+
+// The previous route stays mounted but hidden (Activity), so only look at visible elements here.
+const visibleCount = (page: Page) => page.locator(".wd-count:visible");
+
+test("an account name opens its own inner page scoped to that account; Back returns to the rollup", async ({ page }) => {
+  await open(page);
+  await page.getByRole("link", { name: "The RV Store", exact: true }).click();
+  await expect(page).toHaveURL(/\/pacing\/A001$/);
+  await expect(page.getByRole("heading", { name: /The RV Store . campaigns/ })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "By Campaign", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(visibleCount(page)).toHaveText("1 of 112 accounts");
+  const accountCells = page.locator('table[aria-label="Pacing by campaign"]:visible tbody tr td:nth-child(2)');
+  expect(await accountCells.count()).toBeGreaterThan(0);
+  for (const text of await accountCells.allInnerTexts()) expect(text.trim()).toBe("The RV Store");
+
+  await page.getByRole("tab", { name: "Pacing", exact: true }).click();
+  await expect(page.locator('table[aria-label="Pacing by account"]:visible tbody tr')).toHaveCount(1);
+
+  await page.getByRole("link", { name: "Back to account rollup" }).click();
+  await expect(page).toHaveURL(/\/pacing$/);
+  await expect(visibleCount(page)).toHaveText("112 of 112 accounts");
+
+  await page.getByRole("link", { name: "The RV Store", exact: true }).click();
+  await page.getByRole("link", { name: "Clear account filter" }).click();
+  await expect(page).toHaveURL(/\/pacing$/);
+});

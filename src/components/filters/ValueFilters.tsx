@@ -8,6 +8,7 @@ import {
   VALUE_FILTER_METRICS,
 } from "@/modules/pacing/configuration";
 import { FILTER_OPTIONS } from "@/modules/pacing/fixtures";
+import { SearchableSelect } from "./SearchableSelect";
 import type {
   FilterOperator,
   ValueFilter,
@@ -94,20 +95,7 @@ export function ValueFilters({ valueFilters, onAdd, onRemove, onNoBudgetReport, 
           ))}
         </select>
         <span className="wd-valuefilters__word">is</span>
-        <select
-          className="wd-select"
-          style={{ width: 155 }}
-          aria-label="Value filter value"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-        >
-          <option value="">(any)</option>
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <SearchableSelect ariaLabel="Value filter value" options={options} value={value} onChange={setValue} width={155} />
         <span className="wd-valuefilters__word">and</span>
         <select
           className="wd-select"

@@ -45,3 +45,10 @@ next-env.d.ts
 /tools/crops/
 /test-results/
 /playwright-report/
+
+# Budget Sheet snapshot + import report: real dealer names/IDs, repository is public (regenerate with `npm run import:budget`)
+/src/modules/budgetSheet/data/
+/docs/project-management/BUDGET_SHEET_IMPORT_REPORT.md
+
+# Cursor
+.cursor/

@@ -1,5 +1,7 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DateRangeControls } from "@/components/filters/DateRangeControls";
 import { PrimaryFilters } from "@/components/filters/PrimaryFilters";
@@ -13,14 +15,24 @@ import { LocationTable } from "@/components/tables/LocationTable";
 import { PacingTable } from "@/components/tables/PacingTable";
 import { FIXTURE_META } from "@/modules/pacing/configuration";
 import { formatRange } from "@/modules/pacing/dates";
+import { ACCOUNTS_BY_ID } from "@/modules/pacing/fixtures";
+import type { PacingSubTab } from "@/modules/pacing/types";
 import { usePacingDashboard } from "@/modules/pacing/usePacingDashboard";
 import { DataStatusStrip } from "./DataStatusStrip";
 import { ExplanationText } from "./ExplanationText";
 import { KpiCards } from "./KpiCards";
 
+const ACCOUNT_VIEW_LABEL: Record<PacingSubTab, string> = {
+  pacing: "pacing",
+  category: "by category",
+  location: "by location",
+  campaign: "campaigns",
+};
+
 /** Pacing module page: header, sub navigation, shared filters, KPI cards, explanation and the active table. */
-export function PacingDashboard() {
-  const d = usePacingDashboard();
+export function PacingDashboard({ accountId }: { accountId?: string } = {}) {
+  const d = usePacingDashboard(accountId);
+  const accountName = accountId ? ACCOUNTS_BY_ID.get(accountId)?.name : undefined;
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -35,7 +47,7 @@ export function PacingDashboard() {
   return (
     <div className="wd-app">
       <DashboardHeader subtitle={subtitle} />
-      <PacingSubNavigation active={d.activeTab} onChange={d.setActiveTab} />
+      <PacingSubNavigation active={d.activeTab} onChange={d.setActiveTab} accountName={accountName} />
 
       <DateRangeControls
         draft={d.draftPeriod}
@@ -68,6 +80,17 @@ export function PacingDashboard() {
       <DataStatusStrip current={current} compare={compare} />
 
       <main className="wd-main">
+        {accountName && (
+          <>
+            <Link href="/pacing" className="wd-btn-back">
+              <ArrowLeft size={13} strokeWidth={2.4} aria-hidden />
+              Back to account rollup
+            </Link>
+            <h2 className="wd-section__title wd-section__title--lg">
+              {accountName} &mdash; {ACCOUNT_VIEW_LABEL[d.activeTab]}
+            </h2>
+          </>
+        )}
         {d.activeTab === "pacing" && <KpiCards kpis={d.kpis} />}
         <ExplanationText
           tab={d.activeTab}

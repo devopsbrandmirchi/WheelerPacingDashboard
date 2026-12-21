@@ -1,24 +1,41 @@
+"use client";
+
 import { ArrowUpRight } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { MAIN_NAV_ITEMS } from "@/modules/pacing/configuration";
 
+type NavSection = "Overview" | "Pacing";
+
+const ROUTES: Record<NavSection, string> = { Overview: "/overview", Pacing: "/pacing" };
+
+interface MainNavigationProps {
+  /** Which real section is open. Defaults to the Pacing page. */
+  active?: NavSection;
+}
+
 /**
- * Main navigation. Phase 1: only "Pacing" is a real section; the other items are visual
- * placeholders (no routes / pages exist for them yet) and the Budget Sheet button is not wired up.
+ * Main navigation. "Overview" and "Pacing" are real sections; Issues & Flags / Report and the Budget Sheet button are
+ * still visual placeholders (no routes exist for them yet).
  */
-export function MainNavigation() {
+export function MainNavigation({ active = "Pacing" }: MainNavigationProps) {
+  const router = useRouter();
   return (
     <nav className="wd-mainnav" aria-label="Main">
-      {MAIN_NAV_ITEMS.map((item) => (
-        <button
-          key={item}
-          type="button"
-          className="wd-mainnav__btn"
-          aria-current={item === "Pacing" ? "page" : undefined}
-          title={item === "Pacing" ? undefined : "Not available in this phase"}
-        >
-          {item}
-        </button>
-      ))}
+      {MAIN_NAV_ITEMS.map((item) => {
+        const real = item === "Overview" || item === "Pacing";
+        return (
+          <button
+            key={item}
+            type="button"
+            className="wd-mainnav__btn"
+            aria-current={item === active ? "page" : undefined}
+            title={real ? undefined : "Not available in this phase"}
+            onClick={real && item !== active ? () => router.push(ROUTES[item]) : undefined}
+          >
+            {item}
+          </button>
+        );
+      })}
       <button type="button" className="wd-mainnav__btn wd-mainnav__btn--sheet" title="Budget Sheet integration is out of scope for this phase">
         Budget Sheet
         <ArrowUpRight size={12} strokeWidth={2.5} aria-hidden />

@@ -4,7 +4,8 @@ Pixel-matched Next.js (App Router) + React + TypeScript + Tailwind implementatio
 Dashboard, driven entirely by deterministic fixture data. No database, auth, Google Ads API or cron.
 
 Scope: the **Pacing** section with its four sub-tabs (Pacing, By Category, By Location, By Campaign).
-Overview, Issues & Flags, Report and the Budget Sheet button are visual placeholders.
+The **Overview** page (`/overview`) is a read-only, budget-only view of the master Excel workbook (see TD-009).
+Issues & Flags, Report and the Budget Sheet button are visual placeholders.
 
 ## Commands
 
@@ -15,6 +16,7 @@ npm run lint        # ESLint
 npm run typecheck   # tsc --noEmit
 npm test            # Playwright UI tests (needs `npm run build` first; serves on :3100)
 npm run fixtures    # regenerate src/modules/pacing/fixtures/*.json (deterministic)
+npm run import:budget -- "C:\path\All Dealers Pacing Sheets - Master.xlsx"   # Excel snapshot (git-ignored) for /overview
 node tools/compare.mjs <tab> <top|bottom|px> <refIndex|-> <out.png> [vw vh] [crop]   # reference vs implementation
 ```
 

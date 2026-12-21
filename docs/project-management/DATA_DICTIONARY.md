@@ -127,3 +127,29 @@ _Not inspected yet. UNRESOLVED._
 8. Is there an existing definition of "No-Budget" accounts and of "Issues & Flags" (needed for Phase 5)?
 9. Which relevant tables have RLS enabled, and what do the policies allow for the publishable and service-role keys?
 10. Are there existing indexes supporting date-range and account/campaign filtering, and how large are the tables?
+
+---
+
+## 7. Budget workbook snapshot (Excel, used by the Overview page, TD-009)
+
+Source file: `All Dealers Pacing Sheets - Master.xlsx` (a Google Sheets export, 114 sheets). Not a Supabase table. Converted
+by `scripts/import-budget-sheet.mjs` into `src/modules/budgetSheet/data/budget-sheet.json` (git-ignored). Cached cell values
+are read; the sheet's formulas are not recalculated. Types: `src/modules/budgetSheet/types.ts`.
+
+| Sheet | Content |
+| --- | --- |
+| `Sheet1` | Roster, 112 dealers + TOTAL row. Columns: Dealer Name, Manager, Categories (account category), Google Ads ID, Account Present in which Account, GA4 Property ID, Home Page Link, Account Status (Active/Inactive), Account Status Reason, Remarks, Total Budget (= each dealer sheet's `B2`, sum $397,810). |
+| `Category List` | The 17 allowed campaign categories. |
+| 112 dealer sheets | `A1` dealer name, `B2` Monthly Budget, table from row 4: Subcampaign, Category, Location, Campaign Type, % Budget, $ Override (optional), Amount (= override if present, else % × B2), Effective % (= Amount / B2), then a TOTAL row and Category/Location Breakdown blocks (ignored by the importer; recomputed). Sheet names are cut at 31 characters, so dealers are matched through the `Total Budget` formula of `Sheet1`. |
+
+Snapshot totals (2026-12-21): 112 dealers (104 Active, 8 Inactive with $0), 1,599 imported campaign rows (2 empty table
+rows skipped), campaign Amounts sum to $397,430.94 vs. $397,810 of monthly budgets (difference comes from sheets whose
+allocation does not add up, flagged per dealer).
+
+Irregularities are kept as-is and flagged on the dealer (`warnings`) or the row (`warnings` flags): unknown category
+("Generic" ×9), blank name/location/amount rows, empty table rows, duplicate subcampaign names, % ≠ 100%, amount sum ≠
+budget, missing GA4 IDs, shared Google Ads / GA4 IDs (Kokomo ×2, Maddies ×6, Pierce ×3), placeholder budgets. Full list:
+`docs/project-management/BUDGET_SHEET_IMPORT_REPORT.md` (generated, git-ignored).
+
+Note for Phase 2 open question 4 ("where does budget master data live?"): this workbook is at least one current budget
+source (`Monthly Budget` per dealer and per-campaign allocation); whether Supabase holds the same data is still unverified.

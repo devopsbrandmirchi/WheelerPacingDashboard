@@ -9,13 +9,17 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
-    "fixtures": "node scripts/generate-fixtures.mjs"
+    "fixtures": "node scripts/generate-fixtures.mjs",
+    "import:budget": "node scripts/import-budget-sheet.mjs",
+    "seed:mongodb": "node scripts/seed-mongodb.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.94.0",
+    "mongodb": "^7.10.1",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -26,6 +30,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "exceljs": "^4.4.0",
     "jpeg-js": "^0.4.4",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",

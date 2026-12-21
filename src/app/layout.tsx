@@ -8,8 +8,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
-      <body className="wd-body">{children}</body>
+    // Browser extensions (e.g. QuillBot adds `data-qb-installed`) add attributes to <html>/<body> before React hydrates;
+    // suppressHydrationWarning silences only that attribute mismatch on these two elements (not for their children).
+    <html lang="en" suppressHydrationWarning>
+      <body className="wd-body" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

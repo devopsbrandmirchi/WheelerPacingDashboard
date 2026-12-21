@@ -37,7 +37,7 @@ Tailwind CSS 4 (reset only) plus a hand-written stylesheet. A **modular monolith
 ## 3. Browser / frontend layer — IMPLEMENTED
 
 ```
-src/app/                     layout, globals.css, page.tsx (redirect), pacing/page.tsx
+src/app/                     layout, globals.css, pacing/page.tsx   (`/` redirect is in next.config.ts)
 src/components/{layout,filters,dashboard,tables}/   presentational + composition components
 src/modules/pacing/          framework-free domain logic (types, calculations, aggregation, filtering, dates, formatters)
 src/modules/pacing/usePacingDashboard.ts   the single state hook used by the dashboard
@@ -91,7 +91,10 @@ dashboard needs, via Next.js APIs / server components.
 | --- | --- | --- |
 | Supabase PostgreSQL | Only database; source of truth for Google Ads data and (if stored there) budget master data (TD-002, TD-008) | Existing database owned outside this project. Schema unknown until Phase 2. No client, credentials or code exist in this repository. |
 
-No other database, cache-as-database, replica, warehouse or synchronization job is part of the architecture.
+No other database, cache-as-database, replica, warehouse or synchronization job is part of the architecture, **with one
+scoped exception (TD-011, IMPLEMENTED):** a MongoDB Atlas database (`wheeler_pacing`) that holds only the `dealers` collection
+(112 dealers, 9 roster fields) plus the `managers` (9) and `categories` (7 account categories) lookup collections, seeded from the Budget Sheet snapshot by `scripts/seed-mongodb.mjs` and read through the
+server-only `getDealers()` in `src/server/mongo/`. It holds no Google Ads metrics and is not wired into the UI.
 
 Consequence to manage (TD-008): dashboard queries, filtering and aggregation run against the live database, so query
 efficiency, indexing and database load must be evaluated before production (Phases 3 and 6). Any index, view, function
@@ -110,11 +113,14 @@ or policy change in Supabase requires a separate, explicit owner approval; none 
 
 ## 8. Environment variables and secret management — none exist today
 
-Verified: no `process.env` usage and no `.env*` files in the repository. Proposed **names only** (final names to be
+`MONGODB_URI` (required) and `MONGODB_DB` (optional, default `wheeler_pacing`) are used by the MongoDB seed script and
+`src/server/mongo/` (TD-011): server only, git-ignored `.env.local`, never `NEXT_PUBLIC_`. Otherwise no `process.env`
+usage exists. Proposed **names only** (final names to be
 confirmed when the code is written; values must never be written in documentation or committed):
 
 | Proposed name | Purpose | Exposure |
 | --- | --- | --- |
+| `MONGODB_URI` / `MONGODB_DB` | MongoDB Atlas connection (TD-011, `dealers`, `managers`, `categories` only) | **Server only. Never `NEXT_PUBLIC_`, never logged** |
 | `SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | URL is not secret; the `NEXT_PUBLIC_` form is needed only if browser code uses it |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or anon key) | Publishable key, only if the browser ever queries Supabase | Public by design; safe **only** with correct RLS |
 | `SUPABASE_SERVICE_ROLE_KEY` (secret key) | Privileged server-side access, only if genuinely required | **Server only. Never `NEXT_PUBLIC_`, never sent to the client, never logged** |

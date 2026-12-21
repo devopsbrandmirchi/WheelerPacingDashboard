@@ -15,10 +15,12 @@ function WheelerLogo() {
 interface DashboardHeaderProps {
   /** Pre-formatted subtitle line (periods, campaign types, generated date). */
   subtitle: string;
+  /** Highlighted main-navigation section (defaults to Pacing). */
+  activeNav?: "Overview" | "Pacing";
 }
 
 /** Sticky dark-navy header: logo + title/subtitle on the left, main navigation on the right. */
-export function DashboardHeader({ subtitle }: DashboardHeaderProps) {
+export function DashboardHeader({ subtitle, activeNav }: DashboardHeaderProps) {
   return (
     <header className="wd-header">
       <div className="wd-header__brand">
@@ -28,7 +30,7 @@ export function DashboardHeader({ subtitle }: DashboardHeaderProps) {
           <p className="wd-header__subtitle">{subtitle}</p>
         </div>
       </div>
-      <MainNavigation />
+      <MainNavigation active={activeNav} />
     </header>
   );
 }

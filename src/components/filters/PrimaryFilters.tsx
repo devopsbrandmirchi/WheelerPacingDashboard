@@ -26,7 +26,6 @@ export function PrimaryFilters({ filters, onChange }: PrimaryFiltersProps) {
         options={FILTER_OPTIONS.accounts}
         selected={filters.account}
         onChange={(account) => onChange({ account })}
-        searchable
       />
       <MultiSelectFilter
         label="Account Category"
@@ -46,7 +45,6 @@ export function PrimaryFilters({ filters, onChange }: PrimaryFiltersProps) {
         options={FILTER_OPTIONS.campaigns}
         selected={filters.campaign}
         onChange={(campaign) => onChange({ campaign })}
-        searchable
       />
     </div>
   );

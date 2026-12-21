@@ -145,7 +145,7 @@ states; update of fixture-specific tests; actual exports and reports where in sc
 
 ## Phase 5 — Additional Dashboard Modules
 
-**Status: NOT STARTED.** Modules: Overview; Issues & Flags; Report; Budget Sheet integration.
+**Status: NOT STARTED.** Modules: Overview; Issues & Flags; Report; Budget Sheet integration. (A budget-only, workbook-based Overview page already exists since 2026-12-21, TD-009; the spend/pacing parts of Overview are still to do.)
 Design specifications must be approved **before** implementation.
 
 ## Phase 6 — Testing, Security and Production Deployment

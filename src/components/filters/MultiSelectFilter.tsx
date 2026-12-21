@@ -13,13 +13,14 @@ interface MultiSelectFilterProps {
   options: FilterOption[];
   selected: string[];
   onChange: (next: string[]) => void;
+  /** Show the search box (default: always). */
   searchable?: boolean;
 }
 
 const MAX_VISIBLE_OPTIONS = 150;
 
 /** Compact "Label: All" dropdown with checkbox multi-selection (empty selection = All). */
-export function MultiSelectFilter({ label, options, selected, onChange, searchable = false }: MultiSelectFilterProps) {
+export function MultiSelectFilter({ label, options, selected, onChange, searchable = true }: MultiSelectFilterProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);

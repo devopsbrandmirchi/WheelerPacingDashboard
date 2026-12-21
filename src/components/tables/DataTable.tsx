@@ -49,8 +49,7 @@ export function DataTable<T>({
   emptyMessage = "No rows match the current filters.",
   label,
 }: DataTableProps<T>) {
-  // `explicit` stays false until the user clicks a header (no sort arrow is shown for the default order)
-  const [sort, setSort] = useState<DefaultSort & { explicit: boolean }>({ ...defaultSort, explicit: false });
+  const [sort, setSort] = useState<DefaultSort>(defaultSort);
 
   const sorted = useMemo(() => {
     const column = columns.find((c) => c.id === sort.columnId);
@@ -64,9 +63,9 @@ export function DataTable<T>({
     if (!column.sortValue) return;
     setSort((prev) => {
       if (prev.columnId === column.id) {
-        return { columnId: column.id, direction: prev.direction === "asc" ? "desc" : "asc", explicit: true };
+        return { columnId: column.id, direction: prev.direction === "asc" ? "desc" : "asc" };
       }
-      return { columnId: column.id, direction: column.align === "left" || !column.align ? "asc" : "desc", explicit: true };
+      return { columnId: column.id, direction: column.align === "left" || !column.align ? "asc" : "desc" };
     });
   };
 
@@ -81,21 +80,26 @@ export function DataTable<T>({
         <thead>
           <tr>
             {columns.map((c) => {
-              const active = sort.columnId === c.id;
+              const active = !!c.sortValue && sort.columnId === c.id;
+              const ariaSort = active ? (sort.direction === "asc" ? "ascending" : "descending") : c.sortValue ? "none" : undefined;
               return (
                 <th
                   key={c.id}
                   scope="col"
-                  className={`is-${c.align ?? "left"}${c.sortValue ? " is-sortable" : ""}`}
-                  aria-sort={active && sort.explicit ? (sort.direction === "asc" ? "ascending" : "descending") : undefined}
+                  className={`is-${c.align ?? "left"}${c.sortValue ? " is-sortable" : ""}${active ? " is-sorted" : ""}`}
+                  aria-sort={ariaSort}
+                  data-sort={c.sortValue ? (active ? sort.direction : "idle") : undefined}
+                  tabIndex={c.sortValue ? 0 : undefined}
+                  title={c.sortValue ? `Sort by ${c.headerLabel} (click again to reverse)` : undefined}
                   onClick={() => onSort(c)}
+                  onKeyDown={(e) => {
+                    if (c.sortValue && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      onSort(c);
+                    }
+                  }}
                 >
                   {c.header}
-                  {active && sort.explicit && (
-                    <span className="wd-sort-ind" aria-hidden>
-                      {sort.direction === "asc" ? "\u25B2" : "\u25BC"}
-                    </span>
-                  )}
                 </th>
               );
             })}
