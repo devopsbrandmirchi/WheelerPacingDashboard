@@ -1,40 +1,41 @@
 # Data Dictionary
 
-Last updated: 2026-12-20. **Status: template + known requirements only.** No Supabase table or column names and no
-MongoDB collections are recorded here because none have been investigated or designed. They are filled in during
-Phase 2 (source) and Phase 3 (destination). **Do not invent names; leave `UNKNOWN` until verified.**
+Last updated: 2026-12-21. **Status: template + known requirements only.** The only database is the existing Supabase
+PostgreSQL database (TD-008). No Supabase table or column names are recorded here because none have been investigated
+yet; they are filled in during Phase 2 (read-only discovery). **Do not invent names, fields or relationships; mark
+anything not yet verified as `UNKNOWN` / `UNRESOLVED` until Phase 2 verifies it.**
 
 Never record credentials, tokens or connection strings here. Use only safe, non-sensitive example values.
 
 ---
 
-## 1. How to document a table or collection
+## 1. How to document a Supabase table
 
-Copy this block once per Supabase table (Phase 2) and once per MongoDB collection (Phase 3).
+Copy this block once per Supabase table during Phase 2.
 
 ```
-### <system>: <table or collection name>
+### Supabase: <schema.table name>
 
 - Purpose:
-- System: Supabase | MongoDB
 - Primary / unique key:
-- Relationships (FK → table.column, or reference field):
+- Relationships (FK → table.column):
+- RLS enabled / policies summary (inspection only):
 - Row count / date coverage / last refreshed (as of <date>):
 - Dashboard usage (which tab / metric):
 
-| Field | Data type | Nullable | Key | Example (safe) | Source system / source field | Destination mapping | Transformation rules | Dashboard usage |
-| ----- | --------- | -------- | --- | -------------- | ---------------------------- | ------------------- | -------------------- | --------------- |
+| Column | Data type | Nullable | Key | Example (safe) | Dashboard field it feeds | Transformation / derivation rules | Status (verified / UNRESOLVED) |
+| ------ | --------- | -------- | --- | -------------- | -------------------------------- | --------------------------------- | ------------------------------ |
 ```
 
-Source tables inventoried so far: **none**. Destination collections designed so far: **none**.
+Supabase tables inventoried so far: **none**.
 
 ---
 
 ## 2. Known requirements (what the dashboard needs)
 
 Derived from the implemented front-end domain model (`src/modules/pacing/types.ts`, `calculations.ts`). The "Source"
-column is `UNKNOWN` until Phase 2 identifies it. **Phase 2 acceptance requires each row to have a source or a
-documented gap.**
+column is `UNKNOWN` (unresolved) until Phase 2 identifies it. **Phase 2 acceptance requires each row to have a
+Supabase source or a documented gap.**
 
 ### 2.1 Entities and dimensions
 
@@ -72,7 +73,7 @@ timezone and finalization lag.
 
 ### 2.4 Derived metrics (current definitions, implemented in `src/modules/pacing/calculations.ts`)
 
-These are the dashboard's business definitions today. Phase 5 must reproduce them server-side with one shared
+These are the dashboard's business definitions today. Phases 3–4 must reproduce them server-side with one shared
 definition. Confirm with the owner that they are correct for real data.
 
 | Metric | Definition as implemented |
@@ -90,7 +91,7 @@ definition. Confirm with the owner that they are correct for real data.
 | KPI buckets | "<85%", "85–110%", ">110%" pacing (account rows, excluding removed accounts) |
 | Account budget under campaign filters | When a campaign-level filter is active, the account budget shown is scoped to the matching campaigns' budget share |
 
-Placeholder (fixture-only, to be removed in Phase 5): metrics for custom ranges are scaled by `days/19` (current) and
+Placeholder (fixture-only, to be removed in Phase 4): metrics for custom ranges are scaled by `days/19` (current) and
 `days/30` (compare).
 
 ### 2.5 Reference "today"
@@ -104,13 +105,15 @@ integration must replace it with the real current date in the agreed timezone (U
 
 _None documented yet._
 
-## 4. Destination collections (MongoDB) — to be populated in Phase 3
+## 4. Dashboard field → Supabase source mapping — to be populated in Phase 2
 
-_None designed yet._
+_Not started. Every row of §2 must end up mapped to a verified Supabase table/column (or a documented gap). Requires
+owner approval before Phase 3 design is finalized. This is a mapping to existing Supabase data only; there is no
+secondary database._
 
-## 5. Source-to-destination mapping — to be populated in Phase 2/3
+## 5. RLS and access permissions of the relevant tables — to be populated in Phase 2
 
-_Not started. Requires owner approval before Phase 3 implementation._
+_Not inspected yet. UNRESOLVED._
 
 ## 6. Open data questions (to answer in Phase 2)
 
@@ -121,4 +124,6 @@ _Not started. Requires owner approval before Phase 3 implementation._
 5. Date types, timezone and currency conventions; when is a day "final"?
 6. History depth, gaps, duplicates and late-arriving corrections.
 7. Do removed/paused accounts keep history?
-8. Is there an existing definition of "No-Budget" accounts and of "Issues & Flags" (needed for Phase 6)?
+8. Is there an existing definition of "No-Budget" accounts and of "Issues & Flags" (needed for Phase 5)?
+9. Which relevant tables have RLS enabled, and what do the policies allow for the publishable and service-role keys?
+10. Are there existing indexes supporting date-range and account/campaign filtering, and how large are the tables?

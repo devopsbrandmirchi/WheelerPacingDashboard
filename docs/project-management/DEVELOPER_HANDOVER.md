@@ -1,6 +1,6 @@
 # Developer Handover
 
-Last updated: 2026-12-20. Written so that a new developer or AI coding agent can continue the project **without access
+Last updated: 2026-12-21. Written so that a new developer or AI coding agent can continue the project **without access
 to any previous Cursor or ChatGPT conversation**. If this file disagrees with the repository, the repository wins —
 fix this file.
 
@@ -11,10 +11,15 @@ fix this file.
 
 All of those files are in this directory (`docs/project-management/`).
 
+> **Do not assume MongoDB is part of this project.** Since 2026-12-21 (TD-008) the existing **Supabase PostgreSQL**
+> database is the **only** database. MongoDB Atlas, Supabase-to-MongoDB data transfer and scheduled synchronization were
+> proposed earlier and **cancelled**; do not create, connect to or design any intermediate database.
+
 ## 1. Project overview
 
 Wheeler Search Pacing Dashboard: a reporting dashboard for Google Ads spend vs budget ("pacing") by account, campaign
-category, location and campaign. Target stack is Next.js + Supabase (source) + MongoDB Atlas (reporting) on Vercel; see
+category, location and campaign. Target stack is Next.js (server-side data-access layer, Route Handlers) reading
+directly from the existing Supabase PostgreSQL database (sole database), hosted on Vercel; see
 [PROJECT_MASTER_PLAN.md](PROJECT_MASTER_PLAN.md).
 
 ## 2. Current implementation status
@@ -22,7 +27,7 @@ category, location and campaign. Target stack is Next.js + Supabase (source) + M
 - **Phase 1 (Pacing UI with fixture data): completed, conditionally accepted.** Verified on 2026-12-20: type-check,
   lint, production build and 11 Playwright tests pass.
 - **Phase 2 (Supabase discovery): not started — this is the next phase.**
-- There is **no** backend, no Route Handlers, no Supabase or MongoDB code, no environment variables, no deployment.
+- There is **no** backend, no Route Handlers, no Supabase code, no environment variables, no deployment.
   Everything the UI shows comes from two bundled JSON files.
 - Git: branch `main`; the Phase 1 application and the documentation are committed (see `git log`).
 
@@ -32,6 +37,9 @@ Next.js 16.5.3 (App Router, Turbopack, `cacheComponents`, `partialPrefetching`) 
 Tailwind CSS 4.3.3 (+ `@tailwindcss/turbopack`; used for its reset) · custom CSS · `lucide-react` icons ·
 ESLint 10 + `eslint-config-next` · Playwright (`@playwright/test`) · dev helpers `pngjs`, `jpeg-js`, `pixelmatch`
 (unused). Package manager: **npm** (`package-lock.json`). Node 24 was used on the original machine (Windows).
+
+Intended but **not yet installed** (TD-008): the Supabase JavaScript client, Zod (validation), Vitest (unit/integration
+tests).
 
 `AGENTS.md` says this Next.js version has breaking changes: read `node_modules/next/dist/docs/` before writing
 framework-level code.
@@ -127,30 +135,39 @@ captures (`refIndex = -`) work.
 
 ## 11. Database architecture
 
-Target (all **PROPOSED**/not built): Supabase = source of truth (read-only for us) → scheduled sync → MongoDB Atlas =
-reporting DB → Next.js Route Handlers → UI. Schemas of both are unknown/undesigned. See
-[ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_DICTIONARY.md](DATA_DICTIONARY.md).
+Target (all **PROPOSED**/not built): Supabase PostgreSQL = the only database and source of truth → Next.js server-side
+data-access layer → Next.js Route Handlers / server components → UI. The Supabase schema is unknown until Phase 2. The
+browser must never hold privileged credentials; the service-role/secret key stays server-side only; the
+publishable/anon key is used only where appropriate and protected by correct RLS. See
+[ARCHITECTURE.md](ARCHITECTURE.md), [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-008) and
+[DATA_DICTIONARY.md](DATA_DICTIONARY.md).
 
 ## 12. Current development phase
 
-**Phase 2 – Supabase Database Discovery and Data Audit (NOT STARTED).** Phase 1 is complete (conditionally accepted).
+**Phase 2 – Supabase Database Discovery and Data Audit (NOT STARTED — next phase).** Phase 1 is complete
+(conditionally accepted). The roadmap has six phases (see IMPLEMENTATION_ROADMAP.md).
 
 ## 13. Immediate next task
 
-Begin Phase 2, strictly **read-only** (see IMPLEMENTATION_ROADMAP.md for the 15 deliverables and acceptance criteria):
+Begin Phase 2, strictly **read-only** (see IMPLEMENTATION_ROADMAP.md for the deliverables and acceptance criteria):
 
-1. Ask the owner for read-only Supabase access (and confirm how credentials are to be held locally — never in the repo).
-2. Inventory tables, columns, types, keys, relationships.
-3. Locate the Google Ads daily metrics, account/manager/category/location mapping and the budget master data.
-4. Check history coverage, date/timezone conventions, duplicates, quality.
-5. Record findings in `DATA_DICTIONARY.md` and a new Phase 2 audit report; map every metric in DATA_DICTIONARY §2 to a
-   source or a documented gap; propose the Supabase → MongoDB mapping for owner approval.
-6. Update PROJECT_STATUS.md, then CHANGELOG.md when Phase 2 is accepted.
+1. Ask the owner for read-only access to the existing Supabase database (and confirm how credentials are to be held
+   locally — never in the repo).
+2. Inventory tables, columns, types, primary/foreign keys, unique constraints, relationships.
+3. Locate the Google Ads daily metrics, the account/manager/campaign/category/location mappings and the budget master
+   data.
+4. Check history coverage, date/timezone/currency conventions, duplicates and data quality.
+5. Inspect (read-only) RLS policies and access permissions on the relevant tables.
+6. Record findings in `DATA_DICTIONARY.md` and a new Phase 2 audit report; map every metric in DATA_DICTIONARY §2 to a
+   Supabase source or a documented gap; document missing/ambiguous data.
+7. Update PROJECT_STATUS.md, then CHANGELOG.md when Phase 2 is accepted.
 
-Do **not** start MongoDB design/integration, synchronization or any schema change before Phase 2 is accepted.
+Do **not** modify the Supabase database (no schema, data, index or RLS changes), do **not** introduce MongoDB or any
+other intermediate database or synchronization, and do **not** begin Phase 3 design or Phase 4 integration before
+Phase 2 is accepted.
 
 Housekeeping the owner may want first: store the original reference screenshots in the repository (see
-PROJECT_STATUS "Decisions awaiting approval") and add a git remote for backup.
+PROJECT_STATUS "Decisions awaiting approval"). (A git remote on GitHub is now configured as `origin`.)
 
 ## 14. Files to inspect before starting
 

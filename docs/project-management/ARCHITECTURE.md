@@ -1,22 +1,29 @@
 # Architecture
 
-Last updated: 2026-12-20. Every section is labelled **IMPLEMENTED** (verified in the repository) or **PROPOSED**
+Last updated: 2026-12-21. Every section is labelled **IMPLEMENTED** (verified in the repository) or **PROPOSED**
 (target design, not built, not yet approved in detail). Related: [PROJECT_MASTER_PLAN.md](PROJECT_MASTER_PLAN.md),
 [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md), front-end detail in [`../COMPONENT_ARCHITECTURE.md`](../COMPONENT_ARCHITECTURE.md).
+
+> **Architecture decision of 2026-12-21 (TD-008):** the existing **Supabase PostgreSQL** database is the **only**
+> database. The dashboard reads it directly through a server-side data-access layer. There is no intermediate,
+> reporting or replica database and no data-synchronization job. Nothing below labelled PROPOSED has been built.
 
 ## 1. Overview
 
 ```
-                     (PROPOSED)                                   (IMPLEMENTED today)
-Google Ads data ──► Supabase (source of truth) ──scheduled sync──► MongoDB Atlas (reporting)
-                                                                       │
-                                                       Next.js server (Route Handlers + services)
-                                                                       │  JSON over HTTPS
-                                                                  Browser (React UI)  ◄── currently reads local JSON fixtures
+        (PROPOSED — not built)                                              (IMPLEMENTED today)
+Supabase PostgreSQL  ──►  Next.js server-side data-access layer  ──►  Next.js Route Handlers /   ──►  Browser (React UI)
+(only database,            (service modules, Zod validation,          server components            ◄──  currently reads local
+ source of truth)           server-only credentials)                  (JSON / rendered output)          JSON fixtures instead
 ```
 
 Today only the browser UI exists. It reads two JSON fixture files bundled into the app; there is no server-side data
 access of any kind.
+
+Target stack (PROPOSED unless stated): Next.js App Router (IMPLEMENTED) · React and TypeScript (IMPLEMENTED) ·
+Tailwind CSS plus the existing custom styling (IMPLEMENTED) · Vercel hosting · Supabase PostgreSQL via the Supabase
+JavaScript client · Zod validation · Vitest and Playwright testing (Playwright IMPLEMENTED; Zod, Vitest and the
+Supabase client are **not installed**).
 
 ## 2. Application architecture — IMPLEMENTED
 
@@ -27,7 +34,7 @@ Tailwind CSS 4 (reset only) plus a hand-written stylesheet. A **modular monolith
 > `AGENTS.md` warns that this Next.js version has breaking changes. Read the relevant guide under
 > `node_modules/next/dist/docs/` before writing framework-level code (especially Route Handlers and caching).
 
-## 3. Frontend structure — IMPLEMENTED
+## 3. Browser / frontend layer — IMPLEMENTED
 
 ```
 src/app/                     layout, globals.css, page.tsx (redirect), pacing/page.tsx
@@ -42,7 +49,7 @@ Module boundaries (rules the code currently follows):
 
 - `modules/pacing/*` contains **all business calculations** and has no JSX. Components only format values already on
   `PacingRow`.
-- Only `fixtures/index.ts` knows where data comes from. Swapping it (Phase 5) must not change any component.
+- Only `fixtures/index.ts` knows where data comes from. Swapping it (Phase 4) must not change any component.
 - `DataTable` is generic; per-tab tables are lists of columns built with `metricColumns.tsx` factories.
 - Filtering pipeline order: `filterCampaigns` (campaign-level, including value filters) → `buildRows` per tab →
   `filterByPacing`.
@@ -50,77 +57,100 @@ Module boundaries (rules the code currently follows):
 
 Currently all filtering, aggregation, date arithmetic and metric calculation run **in the browser** over the complete
 fixture dataset (1,644 campaigns). This will not scale to real data volumes and is expected to move server-side
-(Phase 5).
+(Phases 3–4).
 
-## 4. Backend structure — PROPOSED (nothing implemented)
+Target rule (PROPOSED, TD-008): the browser never receives privileged credentials. It receives only the data the
+dashboard needs, via Next.js APIs / server components.
 
-- Next.js Route Handlers under `src/app/api/...` return reporting data as JSON (TD-004). No handlers exist today.
-- A server-side service layer (e.g. `src/server/...`) owns MongoDB access, query construction and the centralized
-  calculations. The pure functions in `modules/pacing/calculations.ts` are the candidate starting point and must stay
-  the single definition of each metric.
+## 4. Next.js server-side layer — PROPOSED (nothing implemented)
+
+- Route Handlers under `src/app/api/...` and/or server components return the data the dashboard needs. No handlers
+  exist today. The exact split between Route Handlers and server components is a Phase 3 design decision.
+- Request parameters (period, compare period, filters, sort, pagination) are validated with Zod and bounded before they
+  reach the data-access layer.
 - Shared domain types (`modules/pacing/types.ts`) are the candidate API contract; the API shape is **not yet designed**.
-- Naming and error conventions are not yet defined (see §10).
+- The pure functions in `modules/pacing/calculations.ts` are the candidate starting point for the centralized
+  calculations and must stay the single definition of each metric. Where each calculation runs (SQL vs. server code)
+  is a Phase 3 decision based on Phase 2 findings and query performance.
 
-## 5. Database responsibilities — PROPOSED
+## 5. Supabase data-access layer — PROPOSED (nothing implemented)
+
+- Server-side modules (for example under `src/server/...`; location not yet decided) own all Supabase queries, query
+  construction, mapping of rows to domain types, and error translation.
+- Reusable query/service modules per concern (accounts, campaigns, daily metrics, budgets), each returning typed,
+  validated results. Components and Route Handlers never build raw queries.
+- Uses the Supabase JavaScript client, **server-side wherever possible**.
+- Avoids unnecessary queries and repeated calculations (batching, selective columns, server-side filtering and
+  pagination, caching where safe). Strategy is a Phase 3 deliverable.
+- The table and column names it will query are **UNKNOWN** until Phase 2 (see [DATA_DICTIONARY.md](DATA_DICTIONARY.md)).
+- This layer is read-only unless the owner explicitly approves otherwise (writing back to Supabase is out of scope).
+
+## 6. Supabase PostgreSQL — the only database (existing; integration PROPOSED)
 
 | System | Role | Notes |
 | --- | --- | --- |
-| Supabase | Original source of truth for Google Ads data (TD-002) | Read-only from this project's perspective. Schema unknown until Phase 2. |
-| MongoDB Atlas | Reporting database that the dashboard APIs read (TD-003) | Collection design is Phase 3. Nothing exists. |
+| Supabase PostgreSQL | Only database; source of truth for Google Ads data and (if stored there) budget master data (TD-002, TD-008) | Existing database owned outside this project. Schema unknown until Phase 2. No client, credentials or code exist in this repository. |
 
-The dashboard never reads Supabase directly and the browser never reads MongoDB directly (TD-004).
+No other database, cache-as-database, replica, warehouse or synchronization job is part of the architecture.
 
-## 6. Supabase integration — PROPOSED
+Consequence to manage (TD-008): dashboard queries, filtering and aggregation run against the live database, so query
+efficiency, indexing and database load must be evaluated before production (Phases 3 and 6). Any index, view, function
+or policy change in Supabase requires a separate, explicit owner approval; none is made or assumed by these documents.
 
-- Phase 2 investigates it **read-only**. No client library, schema, migrations or credentials exist in the repo.
-- When code is eventually needed, it runs only on the server and reads credentials from environment variables.
+## 7. Authentication, authorization and RLS — PROPOSED
 
-## 7. MongoDB integration — PROPOSED
+- No frontend login or registration in the initial release (TD-005). Read APIs therefore have no per-user
+  authorization; exposure of the deployed site is an **open question for the owner** (see §11).
+- **Row Level Security (RLS):** the publishable/anon key may be used only where appropriate and only against tables
+  whose RLS policies are correctly configured. Which tables have RLS enabled, and what the policies allow, is
+  **UNKNOWN** until Phase 2 inspects them (read-only); Phase 3 reviews them and proposes any changes to the owner.
+- The service-role/secret key bypasses RLS. It is used **only on the server**, only when genuinely required, and only
+  behind code paths that are appropriately authorized and that limit what they return.
+- Which key each data-access path uses is a Phase 3 decision, recorded as a new TD entry.
 
-- Not started. Design (collections, keys, indexes, retention) is Phase 3, after Phase 2 acceptance.
-- Daily records must be uniquely keyed so re-synchronization cannot create duplicates (Phase 4 constraint).
-
-## 8. Synchronization architecture — PROPOSED
-
-A scheduled job reads Supabase and upserts into MongoDB: initial historical import, incremental runs, rolling
-re-sync of recent days, idempotent upserts, retries, sync logs, validation and reconciliation reports. Trigger
-technology (e.g. Vercel Cron calling a protected endpoint, or an external scheduler) is **TO INVESTIGATE**.
-Sync endpoints must be protected (TD-006).
-
-## 9. Environment variables — none exist today
+## 8. Environment variables and secret management — none exist today
 
 Verified: no `process.env` usage and no `.env*` files in the repository. Proposed **names only** (final names to be
 confirmed when the code is written; values must never be written in documentation or committed):
 
-| Proposed name | Purpose |
-| --- | --- |
-| `SUPABASE_URL` | Supabase project URL (server only) |
-| `SUPABASE_SERVICE_ROLE_KEY` or a read-only key | Supabase access for sync (server only) — which key type is a Phase 2/3 decision |
-| `MONGODB_URI` | MongoDB Atlas connection string (server only) |
-| `MONGODB_DB_NAME` | Reporting database name |
-| `SYNC_SECRET` (or `CRON_SECRET`) | Shared secret protecting sync endpoints |
+| Proposed name | Purpose | Exposure |
+| --- | --- | --- |
+| `SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | URL is not secret; the `NEXT_PUBLIC_` form is needed only if browser code uses it |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or anon key) | Publishable key, only if the browser ever queries Supabase | Public by design; safe **only** with correct RLS |
+| `SUPABASE_SERVICE_ROLE_KEY` (secret key) | Privileged server-side access, only if genuinely required | **Server only. Never `NEXT_PUBLIC_`, never sent to the client, never logged** |
 
-No variable may be prefixed `NEXT_PUBLIC_` unless it is safe to expose to every visitor.
+Boundaries:
+
+1. No variable may be prefixed `NEXT_PUBLIC_` unless it is safe to expose to every visitor.
+2. Privileged keys exist only in server-side environment variables (local `.env.local`, not committed; Vercel project
+   settings in production).
+3. Server-only modules must not be importable from client components (use a server-only guard when implemented).
+4. No secrets in the repository, logs, tests, screenshots or documentation.
+
+## 9. Error handling and logging — PROPOSED
+
+To be defined in Phase 3 before implementation: a consistent error response format; mapping Supabase/PostgREST errors
+to safe messages (no internals, SQL or credentials leaked to the client); validation errors (Zod) as client errors;
+distinct loading, empty, error and missing-data states in the UI (Phase 4); structured server-side logging that never
+includes secrets or full query payloads containing sensitive data.
 
 ## 10. API conventions — PROPOSED
 
-To be defined in Phase 5 before implementation: URL layout, request parameters (period, compare period, filters,
-sort), response envelope, error format, pagination, caching headers. Not yet decided.
+To be defined in Phase 3 before implementation: URL layout, request parameters (period, compare period, filters,
+sort, pagination), response envelope, error format, caching headers. Not yet decided.
 
-## 11. Deployment architecture — PROPOSED
+## 11. Deployment and security boundaries
 
-Vercel hosts the Next.js app (static UI + serverless Route Handlers). MongoDB Atlas and Supabase are external services.
-There is currently no Vercel project configuration, no CI, and no production deployment.
+**Deployment — PROPOSED:** Vercel hosts the Next.js app (static UI + serverless Route Handlers / server components).
+Supabase is an external service. There is currently no Vercel project configuration, no CI and no production
+deployment.
 
-## 12. Security boundaries
+**Security — IMPLEMENTED:** none needed yet (static UI, no secrets, no backend, no auth; TD-005).
 
-IMPLEMENTED: none needed yet (static UI, no secrets, no backend, no auth; TD-005).
+**Security — PROPOSED rules (TD-006, TD-008):**
 
-PROPOSED rules (TD-006):
-
-1. All database credentials live in server-side environment variables only.
-2. Sync and any write/maintenance endpoints require a secret or equivalent protection and are never callable
-   anonymously.
+1. All privileged database credentials live in server-side environment variables only.
+2. Any write or maintenance endpoint (none is planned) requires protection and is never callable anonymously.
 3. Read APIs expose only the data the dashboard needs; validate and bound all query parameters.
 4. No secrets in the repository, logs, tests or documentation.
 5. Because there is no frontend login in the initial release, the read APIs are reachable by anyone who can reach the

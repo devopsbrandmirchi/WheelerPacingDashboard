@@ -1,6 +1,10 @@
 # Implementation Roadmap
 
-Last updated: 2026-12-20. Live status: [PROJECT_STATUS.md](PROJECT_STATUS.md). Vision: [PROJECT_MASTER_PLAN.md](PROJECT_MASTER_PLAN.md).
+Last updated: 2026-12-21. Live status: [PROJECT_STATUS.md](PROJECT_STATUS.md). Vision: [PROJECT_MASTER_PLAN.md](PROJECT_MASTER_PLAN.md).
+
+Revised 2026-12-21 (TD-008): Supabase PostgreSQL is the only database and the dashboard reads it directly through a
+server-side data-access layer. The former MongoDB and synchronization phases were removed; the roadmap now has six
+phases. No phase may introduce another database, replica or data-synchronization layer.
 
 Status values: `NOT STARTED` · `IN PROGRESS` · `COMPLETED – CONDITIONALLY ACCEPTED` · `COMPLETED` · `BLOCKED`.
 A phase may only be marked `COMPLETED` when every acceptance criterion has documented evidence.
@@ -9,11 +13,10 @@ A phase may only be marked `COMPLETED` when every acceptance criterion has docum
 | --- | --- | --- |
 | 1 | Pacing Dashboard UI | **COMPLETED – CONDITIONALLY ACCEPTED** |
 | 2 | Supabase Database Discovery and Data Audit | NOT STARTED (next) |
-| 3 | MongoDB Reporting Database Architecture | NOT STARTED |
-| 4 | Supabase → MongoDB Synchronization | NOT STARTED |
-| 5 | Real Data Integration | NOT STARTED |
-| 6 | Additional Dashboard Modules | NOT STARTED |
-| 7 | Testing, Security and Production Deployment | NOT STARTED |
+| 3 | Supabase Data Access and Application Architecture | NOT STARTED |
+| 4 | Real Data Integration | NOT STARTED |
+| 5 | Additional Dashboard Modules | NOT STARTED |
+| 6 | Testing, Security and Production Deployment | NOT STARTED |
 
 ---
 
@@ -66,38 +69,37 @@ Each row was checked against the repository on 2026-12-20 (see [PROJECT_STATUS.m
 8. Table header row is not sticky (consistent with reference screenshot 4); the table card scrolls internally.
 9. Sizes below 1366 px and above 1720 px were not tested. Mobile/tablet layouts were not in scope.
 10. Custom date ranges scale fixture metrics by `days/19` (current) and `days/30` (compare) — a **placeholder** until real
-    daily data exists (Phase 5).
+    daily data exists (Phase 4).
 11. "No-Budget Report", "Export to Excel", "Budget Sheet" and the other main-nav items are visual placeholders.
 
 ---
 
 ## Phase 2 — Supabase Database Discovery and Data Audit
 
-**Status: NOT STARTED.**
+**Status: NOT STARTED (next phase).**
 
-**Objective:** understand the existing Supabase data structure before designing the MongoDB reporting database.
+**Objective:** understand the existing Supabase database well enough to design the server-side data-access layer and to
+map every dashboard field to a verified source. **Read-only inspection only.**
 
 **Deliverables**
 
 1. Supabase table and schema inventory.
 2. Column names and data types.
-3. Primary keys and unique constraints.
-4. Foreign keys and relationships.
-5. Google Ads daily metrics source identification.
-6. Account and manager mapping.
-7. Campaign mapping.
-8. Account category and campaign category mapping.
-9. Location data identification.
-10. Budget master data source identification.
-11. Historical data coverage.
-12. Date formats and timezone conventions.
-13. Data quality and duplicate analysis.
-14. Source-to-destination mapping proposal.
-15. Missing information and unresolved questions.
+3. Primary keys, foreign keys, unique constraints and relationships.
+4. Google Ads daily metrics: source tables, grain (account / campaign / day) and origin of the data.
+5. Account, manager, campaign, account-category, campaign-category and location mappings.
+6. Budget master data: source and how it is maintained.
+7. Historical data coverage (depth, gaps, finalization lag).
+8. Date, timezone and currency conventions.
+9. Data quality: duplicate records, missing values, inconsistent or late-arriving data.
+10. Existing RLS policies and access permissions on the relevant tables (inspection only).
+11. Field mapping: every dashboard field and metric (DATA_DICTIONARY.md §2) mapped to its actual Supabase source.
+12. Missing or ambiguous data and unresolved questions, each with an owner.
 
 **Rules**
 
-- Read-only investigation. No schema changes, no data modification, no deletion, no production synchronization.
+- **No database modifications and no production writes.** No schema changes, no data modification, no deletion, no
+  new tables/views/functions/indexes, no RLS changes.
 - No secrets or credentials in documentation (environment variable *names* only).
 
 **Where results are recorded:** [DATA_DICTIONARY.md](DATA_DICTIONARY.md) and a separate Phase 2 audit report
@@ -105,44 +107,51 @@ Each row was checked against the repository on 2026-12-20 (see [PROJECT_STATUS.m
 
 **Acceptance criteria**
 
-- Every dashboard metric required by the Pacing module (see DATA_DICTIONARY.md §2) has an identified source or a
-  documented gap.
+- Every dashboard metric required by the Pacing module (see DATA_DICTIONARY.md §2) has an identified Supabase source or
+  a documented gap.
 - All important table relationships are understood and documented.
 - The budget data source is identified, or explicitly marked unresolved with an owner.
-- Historical data availability is documented.
-- The source-to-MongoDB mapping is **reviewed and approved** by the project owner.
+- Historical data availability, date/timezone/currency conventions and data-quality findings are documented.
+- The field mapping is **reviewed and approved** by the project owner.
 
-## Phase 3 — MongoDB Reporting Database Architecture
+## Phase 3 — Supabase Data Access and Application Architecture
 
-**Status: NOT STARTED.** Depends on Phase 2 acceptance — do not finalize implementation before then.
+**Status: NOT STARTED.** Depends on Phase 2 acceptance — do not finalize the design before then.
 
-Deliverables: collection design; field mappings; data types; unique identifiers; index strategy; historical data
-strategy; aggregation strategy; retention strategy; reconciliation strategy.
+Deliverables (design; implementation of the integration is Phase 4):
 
-## Phase 4 — Supabase to MongoDB Synchronization
+- Server-side Supabase data-access layer: where it lives, which Supabase client/key each path uses (service-role/secret
+  key server-side only and only when genuinely required and authorized; publishable/anon key only where appropriate
+  and protected by RLS).
+- Reusable query/service modules.
+- API contracts and response structures (validated with Zod), including error format.
+- Filtering, sorting, pagination and date-range comparison design.
+- Responsibility split for aggregation and calculation (database vs. server code), keeping one definition of each
+  metric.
+- Review of RLS policies and access permissions; any required changes are **proposed to the owner**, not made silently.
+- Query efficiency and indexing requirements (recommendations only; any database change needs separate owner approval).
+- Avoidance of unnecessary queries and repeated calculations (e.g. caching strategy).
 
-**Status: NOT STARTED.**
+Constraint: no intermediate database, replica or synchronization layer.
 
-Deliverables: initial historical import; incremental synchronization; scheduled synchronization; rolling historical
-updates; idempotent upserts; retry and failure handling; sync logs; data validation; reconciliation reports.
+## Phase 4 — Real Data Integration
 
-Constraint: synchronization must not create duplicate daily records.
+**Status: NOT STARTED.** Depends on Phase 3 acceptance.
 
-## Phase 5 — Real Data Integration
+Deliverables: connect the existing dashboard to actual Supabase data through the server-side layer; replace the local
+fixtures gradually; server-side filtering and date comparisons; dashboard calculations implemented on verified source
+data; preservation of the approved Phase 1 UI and its interactions (TD-007); empty, error, loading and missing-data
+states; update of fixture-specific tests; actual exports and reports where in scope.
 
-**Status: NOT STARTED.**
-
-Deliverables: replace fixture data with MongoDB API data; server-side filtering; date comparisons; centralized
-calculations; all required metrics; preservation of the approved Phase 1 UI; actual exports and reports.
-
-## Phase 6 — Additional Dashboard Modules
+## Phase 5 — Additional Dashboard Modules
 
 **Status: NOT STARTED.** Modules: Overview; Issues & Flags; Report; Budget Sheet integration.
 Design specifications must be approved **before** implementation.
 
-## Phase 7 — Testing, Security and Production Deployment
+## Phase 6 — Testing, Security and Production Deployment
 
 **Status: NOT STARTED.**
 
-Deliverables: unit tests; API integration tests; database tests; synchronization tests; reconciliation tests;
-Playwright tests; security review; performance testing; Vercel deployment; production scheduled-job verification.
+Deliverables: unit tests; API and database integration tests; query and data-validation tests; Playwright regression
+tests; RLS and security verification; performance testing (query performance and database load against Supabase);
+Vercel deployment and production verification.

@@ -6,11 +6,28 @@ Format: `YYYY-MM-DD — [category] description (evidence)`.
 
 Categories: `phase` · `feature` · `architecture` · `database` · `security` · `fix` · `test` · `docs`.
 
+## 2026-12-21
+
+- **architecture** — **Decision TD-008: Supabase PostgreSQL is the sole database; MongoDB Atlas removed.** The
+  dashboard will read directly from the existing Supabase database through a server-side Next.js data-access layer
+  (Supabase JS client, Route Handlers/server components, Zod validation; Vitest + Playwright testing). Service-role key
+  server-side only; publishable key only where protected by RLS. **Supersedes TD-003** (MongoDB Atlas as intermediate
+  reporting database) — the previous Supabase-to-MongoDB transfer, scheduled synchronization, MongoDB collections,
+  indexes, aggregation, reconciliation and retention plans are **superseded and cancelled** (none was ever
+  implemented). TD-001, TD-002, TD-004 and TD-006 were amended accordingly.
+- **docs** — Roadmap impact: reduced from seven to six phases. Former Phase 3 (MongoDB architecture) and Phase 4
+  (Supabase → MongoDB synchronization) removed. New numbering: 1 Pacing UI (completed, conditionally accepted,
+  unchanged) · 2 Supabase Database Discovery and Data Audit (**next, not started**) · 3 Supabase Data Access and
+  Application Architecture · 4 Real Data Integration · 5 Additional Dashboard Modules · 6 Testing, Security and
+  Production Deployment. All project-management documents were updated for consistency. Documentation only: no
+  application code, UI, database, environment or deployment configuration was changed.
+
 ## 2026-12-20
 
 - **docs** — Created the project-management documentation set (`docs/project-management/`): master plan, status,
   roadmap, architecture, technical decisions (TD-001–TD-007), data dictionary template, developer handover, this
-  changelog. Status claims were verified by re-running the quality gates. No application code was changed.
+  changelog. (This initial set described a Supabase → MongoDB architecture and a seven-phase roadmap; that part was
+  **superseded on 2026-12-21** — see TD-008.) Status claims were verified by re-running the quality gates. No application code was changed.
 - **phase** — Phase 1 (Pacing Dashboard UI) **completed, conditionally accepted**. Conditions: manual visual
   verification only, documented visual differences, owner sign-off not recorded. Evidence: `docs/VISUAL_ACCEPTANCE_REPORT.md`.
 - **test** — Acceptance gates passing: `tsc --noEmit`, `npm run lint`, `npm run build`, 11 Playwright tests
