@@ -1091,3 +1091,158 @@ button.wd-multiselect__item {
   outline: 2px solid rgba(1, 47, 87, 0.35);
   outline-offset: -2px;
 }
+
+/* ------------------------------------------------------------------ Overview page (reference: Overview screenshots; additive) */
+
+/* two-row header variant: title + main navigation, then the Budget Sheet / Keyword Audit Dashboard buttons */
+.wd-header--overview {
+  height: auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 9px var(--wd-pad-r) 11px var(--wd-pad-x);
+}
+.wd-header__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wd-header__links {
+  display: flex;
+  gap: 9px;
+}
+.wd-linkbtn {
+  height: 36px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #1b8a94;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wd-linkbtn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* KPI / category / manager / snapshot cards (the Pacing KPI card, grown to fit its content) */
+.wd-kpis--seven {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.wd-kpi--tall {
+  height: auto;
+  padding: 16px 16px 15px;
+}
+.wd-kpi--tall .wd-kpi__label {
+  white-space: normal;
+}
+.wd-kpi__value--slate {
+  color: #5a6678;
+}
+.wd-kpi__value--lg {
+  margin-top: 4px;
+  font-size: 24px;
+  line-height: 30px;
+}
+.wd-kpi__value--mgr {
+  font-size: 23px;
+  line-height: 29px;
+}
+.wd-kpi__sub {
+  margin-top: 4px;
+  font-size: 12.45px;
+  line-height: 16.5px;
+  color: #4b5563;
+}
+/* Overview cards: labels are ~7% larger than Pacing's 11px KPI labels in the reference. */
+.wd-kpis--seven .wd-kpi__label,
+.wd-ov-grid .wd-kpi__label,
+.wd-kpi--snapshot .wd-kpi__label {
+  font-size: 11.75px;
+}
+.wd-kpi--mgr {
+  padding-right: 13px;
+}
+.wd-kpi--snapshot {
+  padding-top: 16px;
+  padding-bottom: 12px;
+}
+.wd-kpi--snapshot .wd-kpi__value {
+  font-size: 23px;
+  line-height: 28px;
+}
+/* Overview main area uses the lighter content background of the reference (filters/header stay on the beige body). */
+.wd-main--overview {
+  background: #f4f2ef;
+}
+
+.wd-ov-grid {
+  display: grid;
+  gap: 14px;
+}
+.wd-ov-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.wd-ov-grid--7 {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.wd-ov-grid--8 {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+/* amber "Estimated data" note under the KPI cards */
+.wd-estnote {
+  margin: 21px 0 0;
+  font-size: 12.45px;
+  line-height: 16.5px;
+  color: var(--wd-amber);
+}
+.wd-estnote__tag {
+  display: inline-block;
+  margin-right: 3px;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: #f7e9d3;
+  color: #d19224;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+}
+
+.wd-main .wd-section > .wd-explain {
+  margin-bottom: 14px;
+}
+.wd-main .wd-section__title + .wd-ov-grid,
+.wd-main .wd-section__title + .wd-xtab-card {
+  margin-top: 6px;
+}
+
+/* manager x category cross-tab */
+.wd-xtab-card {
+  max-height: none;
+  min-height: 0;
+}
+.wd-xtab {
+  min-width: 900px;
+  table-layout: auto;
+  font-size: 13px;
+}
+.wd-xtab th,
+.wd-xtab td {
+  padding: 9px 12px 9px 10px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.wd-xtab thead th {
+  height: 32px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.wd-xtab__total {
+  font-weight: 700;
+}

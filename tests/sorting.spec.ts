@@ -1,4 +1,9 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const HAS_SNAPSHOT = existsSync(join(process.cwd(), "src", "modules", "budgetSheet", "data", "budget-sheet.json"));
+const SKIP_REASON = "Budget snapshot not generated (run `npm run import:budget`)";
 
 /**
  * Sorting audit: every sortable header of every table shows a sort indicator, sorts ascending then descending on
@@ -92,17 +97,18 @@ test.describe("sorting on every table", () => {
     }
   });
 
-  test("Overview page: Overview, Manager Rollup and Accounts tabs", async ({ page }) => {
+  // The Overview manager x category matrix is not sortable (the reference design shows no sort controls); the Manager
+  // Rollup table needs the git-ignored budget snapshot (`npm run import:budget`).
+  test("Overview page: Manager Rollup tab", async ({ page }) => {
+    test.skip(!HAS_SNAPSHOT, SKIP_REASON);
     await page.goto("/overview");
     await expect(page.getByRole("tablist", { name: "Overview views" })).toBeVisible();
-    await auditTable(page, "Budget by manager and category", 3);
     await page.getByRole("tab", { name: "Manager Rollup" }).click();
     await auditTable(page, "Manager rollup", 6);
-    await page.getByRole("tab", { name: "Accounts" }).click();
-    await auditTable(page, "Accounts", 8);
   });
 
   test("Account inner pages: campaign table and the category / location breakdowns", async ({ page }) => {
+    test.skip(!HAS_SNAPSHOT, SKIP_REASON);
     await page.goto("/overview/D001");
     const campaigns = await page.locator("table[aria-label$='campaigns']:visible").getAttribute("aria-label");
     await auditTable(page, campaigns!, 6);

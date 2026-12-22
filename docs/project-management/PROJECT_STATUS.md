@@ -27,6 +27,19 @@ has been reduced from seven to six phases accordingly. Nothing about this decisi
   `docs/VISUAL_ACCEPTANCE_REPORT.md`, `docs/screenshots/`.
 - Project-management documentation set (this directory).
 
+## Overview page — reference rebuild (implemented 2026-12-22)
+
+- `/overview` was rebuilt to match three owner-supplied reference screenshots (7 KPI cards, pacing snapshot, 7 category
+  cards, 8 manager cards, manager × category matrix) using **fixture data** (no Supabase, no MongoDB) and the **shared
+  filter area** (`SharedFilterArea`, now also used by Pacing). Manager Rollup is kept; the Accounts tab was removed from
+  the sub-navigation. Details, fixtures, tests, visual-diff results and the honest list of remaining differences:
+  [../OVERVIEW_PAGE.md](../OVERVIEW_PAGE.md). Not pixel-identical.
+- Verified 2026-12-22 on this working tree (branch `abmirchi-dev`, uncommitted): `npm run typecheck` PASS, `npm run lint`
+  PASS, `npm run build` PASS, `npx playwright test` (with `CHROME_PATH`) 41 passed / 19 skipped / 0 failed. The skipped
+  tests need the git-ignored budget snapshot (not present on this machine), so the adapted snapshot tests were not run.
+- Conflict to resolve: the TD-009/TD-011 work (real-data Overview from the workbook, MongoDB `dealers`) is at odds with
+  TD-008 (Supabase only); the rebuilt Overview does not use either.
+
 ## Pacing account inner page (implemented 2026-12-21, TD-010)
 
 - Clicking an account name on the Pacing tab opens `/pacing/[accountId]` (the Pacing views scoped to that account, By Campaign first). Owner-approved narrow exception to TD-007; the existing 11 Pacing tests are unchanged, 1 test added.
@@ -109,6 +122,7 @@ about Supabase/Vercel.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-22 | Overview page rebuilt to the reference screenshots with fixtures and the shared filter area (`docs/OVERVIEW_PAGE.md`). Pacing behaviour unchanged. Phase status unchanged. |
 | 2026-12-21 | TD-011: MongoDB Atlas holds only a `dealers` collection (112 dealers, 9 roster fields; scoped partial reversal of TD-008). `sample_mflix` dropped. Seed script and server-only helper added and run. UI unchanged. |
 | 2026-12-21 | Overview page added (TD-009): read-only view of the master Excel workbook via a git-ignored JSON snapshot. Pacing UI, fixtures and phase status unchanged. |
 | 2026-12-21 | Architecture decision TD-008: Supabase PostgreSQL is the sole database; MongoDB Atlas and synchronization cancelled (supersedes TD-003). Roadmap revised to six phases. Phase 1 status unchanged; Phase 2 remains next, not started. Documentation only. |

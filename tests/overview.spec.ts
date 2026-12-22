@@ -136,21 +136,20 @@ test.describe("overview data (importer output and summaries)", () => {
 
 test.describe("overview page", () => {
   test.skip(!snapshot, SKIP_REASON);
+  const dealers = snapshot?.dealers ?? [];
 
   const open = async (page: Page) => {
     await page.goto("/overview");
     await expect(page.getByRole("tablist", { name: "Overview views" })).toBeVisible();
   };
 
-  test("Overview button opens the page, Pacing button goes back, Budget Sheet button stays inert", async ({ page }) => {
+  test("Overview button opens the page and Pacing button goes back", async ({ page }) => {
     await page.goto("/pacing");
     const nav = page.getByRole("navigation", { name: "Main" });
     await nav.getByRole("button", { name: "Overview", exact: true }).click();
     await expect(page).toHaveURL(/\/overview$/);
     await expect(nav.getByRole("button", { name: "Overview", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("button", { name: "Pacing", exact: true })).not.toHaveAttribute("aria-current", "page");
-    await nav.getByRole("button", { name: /Budget Sheet/ }).click();
-    await expect(page).toHaveURL(/\/overview$/);
     await nav.getByRole("button", { name: "Pacing", exact: true }).click();
     await expect(page).toHaveURL(/\/pacing$/);
     await expect(page.locator('table[aria-label="Pacing by account"]')).toBeVisible();
@@ -159,20 +158,6 @@ test.describe("overview page", () => {
   test("the old /budget-sheet route no longer exists", async ({ page }) => {
     const response = await page.goto("/budget-sheet");
     expect(response?.status()).toBe(404);
-  });
-
-  test("Overview tab shows the KPI cards, category cards and the manager x category table", async ({ page }) => {
-    await open(page);
-    const kpis = page.getByRole("group", { name: "Budget summary" });
-    await expect(kpis).toContainText("112");
-    await expect(kpis).toContainText("104");
-    await expect(kpis).toContainText("$3,97,810");
-    await expect(page.getByRole("heading", { name: "Account categories (Active accounts)" })).toBeVisible();
-    await expect(page.locator(".wd-card").filter({ hasText: "RV" }).first()).toContainText("$2,24,661");
-    const cross = page.locator('table[aria-label="Budget by manager and category"]');
-    await expect(cross.locator("tbody tr")).toHaveCount(9); // 8 managers + Total
-    await expect(cross.locator("tr.is-total")).toContainText("$3,97,810");
-    await expect(page.locator(".wd-count")).toHaveText("112 of 112 accounts");
   });
 
   test("Manager Rollup tab shows one row per manager and the TOTAL row", async ({ page }) => {
@@ -218,7 +203,6 @@ test.describe("overview page", () => {
     for (const [label, query] of [
       ["Manager", "kav"],
       ["Account Category", "rv"],
-      ["Status", "act"],
     ] as const) {
       await page.getByRole("button", { name: `${label} filter` }).click();
       const pop = page.locator(".wd-multiselect__pop");
@@ -232,25 +216,10 @@ test.describe("overview page", () => {
     }
   });
 
-  test("filters apply to every tab", async ({ page }) => {
-    await open(page);
-    await page.getByRole("searchbox", { name: "Search" }).fill("moix");
-    await expect(page.locator(".wd-count")).toHaveText("2 of 112 accounts");
-    await page.getByRole("tab", { name: "Accounts" }).click();
-    await expect(page.locator('table[aria-label="Accounts"] tbody tr')).toHaveCount(2);
-    await page.getByRole("button", { name: "Clear all filters" }).click();
-    await expect(page.locator(".wd-count")).toHaveText("112 of 112 accounts");
-    await expect(page.locator('table[aria-label="Accounts"] tbody tr')).toHaveCount(112);
-  });
-
-  test("Accounts tab lists 112 dealers; a dealer link opens its own inner page and Back returns", async ({ page }) => {
-    await open(page);
-    await page.getByRole("tab", { name: "Accounts" }).click();
-    await expect(page.locator('table[aria-label="Accounts"] tbody tr')).toHaveCount(112);
-    // irregularities are flagged with a badge
-    await expect(page.locator('table[aria-label="Accounts"] tbody tr', { hasText: "Beaver Coach Sales" })).toContainText("Not 100%");
-
-    await page.getByRole("link", { name: "Zoomers RV", exact: true }).click();
+  test("a dealer inner page opens by URL and Back returns to the Overview", async ({ page }) => {
+    const zoomers = dealers.find((d) => d.name === "Zoomers RV");
+    expect(zoomers).toBeDefined();
+    await page.goto(`/overview/${zoomers!.id}`);
     await expect(page).toHaveURL(/\/overview\/D\d+$/);
     await expect(page.getByRole("heading", { name: /Zoomers RV . campaigns/ })).toBeVisible();
     const campaigns = page.locator('table[aria-label="Zoomers RV campaigns"]');

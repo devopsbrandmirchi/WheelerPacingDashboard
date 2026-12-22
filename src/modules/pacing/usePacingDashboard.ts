@@ -19,10 +19,18 @@ import type {
   ValueFilter,
 } from "./types";
 
-const INITIAL_PERIOD: PeriodState = {
-  current: { preset: "mtd", range: { ...FIXTURE_BASELINE.current } },
-  compare: { preset: "lastMonth", range: { ...FIXTURE_BASELINE.compare } },
-};
+/** Reference "today" and the applied period a page starts with. Pacing uses the fixture defaults; Overview passes its own. */
+export interface DashboardPeriodOptions {
+  today: string;
+  baseline: { current: DateRange; compare: DateRange };
+}
+
+const DEFAULT_PERIOD_OPTIONS: DashboardPeriodOptions = { today: REFERENCE_TODAY, baseline: FIXTURE_BASELINE };
+
+const initialPeriod = (baseline: DashboardPeriodOptions["baseline"]): PeriodState => ({
+  current: { preset: "mtd", range: { ...baseline.current } },
+  compare: { preset: "lastMonth", range: { ...baseline.compare } },
+});
 
 const CAMPAIGNS_BY_ACCOUNT: ReadonlyMap<string, Campaign[]> = (() => {
   const m = new Map<string, Campaign[]>();
@@ -35,15 +43,15 @@ const CAMPAIGNS_BY_ACCOUNT: ReadonlyMap<string, Campaign[]> = (() => {
 })();
 
 /** Re-derive preset-driven ranges after any draft edit. */
-function normalize(draft: PeriodState): PeriodState {
+function normalize(draft: PeriodState, today: string): PeriodState {
   const currentRange =
     draft.current.preset === "custom"
       ? draft.current.range
-      : currentPresetRange(draft.current.preset, REFERENCE_TODAY, draft.current.range);
+      : currentPresetRange(draft.current.preset, today, draft.current.range);
   const compareRange =
     draft.compare.preset === "custom"
       ? draft.compare.range
-      : comparePresetRange(draft.compare.preset, currentRange, REFERENCE_TODAY, draft.compare.range);
+      : comparePresetRange(draft.compare.preset, currentRange, today, draft.compare.range);
   return {
     current: { preset: draft.current.preset, range: currentRange },
     compare: { preset: draft.compare.preset, range: compareRange },
@@ -85,18 +93,20 @@ export interface PacingDashboard {
 /**
  * @param accountId when set (account inner page `/pacing/[accountId]`), the dashboard starts scoped to that single account
  * on the By Campaign tab; otherwise it is the normal all-accounts Pacing page.
+ * @param options reference "today" and starting period; defaults to the Pacing fixture baseline (Dec 1-19, 2026).
  */
-export function usePacingDashboard(accountId?: string): PacingDashboard {
+export function usePacingDashboard(accountId?: string, options: DashboardPeriodOptions = DEFAULT_PERIOD_OPTIONS): PacingDashboard {
+  const { today, baseline } = options;
   const initialFilters = useMemo<DashboardFilters>(
     () => (accountId ? { ...EMPTY_FILTERS, account: [accountId] } : EMPTY_FILTERS),
     [accountId],
   );
   const [activeTab, setActiveTab] = useState<PacingSubTab>(accountId ? "campaign" : "pacing");
-  const [draftPeriod, setDraftPeriod] = useState<PeriodState>(INITIAL_PERIOD);
-  const [appliedPeriod, setAppliedPeriod] = useState<PeriodState>(INITIAL_PERIOD);
+  const [draftPeriod, setDraftPeriod] = useState<PeriodState>(() => initialPeriod(baseline));
+  const [appliedPeriod, setAppliedPeriod] = useState<PeriodState>(() => initialPeriod(baseline));
   const [filters, setFilters] = useState<DashboardFilters>(initialFilters);
 
-  const editDraft = useCallback((fn: (d: PeriodState) => PeriodState) => setDraftPeriod((d) => normalize(fn(d))), []);
+  const editDraft = useCallback((fn: (d: PeriodState) => PeriodState) => setDraftPeriod((d) => normalize(fn(d), today)), [today]);
 
   const setCurrentPreset = useCallback(
     (preset: CurrentPreset) => editDraft((d) => ({ ...d, current: { ...d.current, preset } })),
@@ -144,7 +154,7 @@ export function usePacingDashboard(accountId?: string): PacingDashboard {
     [],
   );
 
-  const context = useMemo(() => buildPeriodContext(appliedPeriod, REFERENCE_TODAY), [appliedPeriod]);
+  const context = useMemo(() => buildPeriodContext(appliedPeriod, today), [appliedPeriod, today]);
 
   const filteredCampaigns = useMemo(
     () => filterCampaigns(CAMPAIGNS, ACCOUNTS_BY_ID, filters, context),

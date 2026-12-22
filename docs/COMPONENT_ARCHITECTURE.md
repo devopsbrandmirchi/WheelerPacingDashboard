@@ -52,6 +52,14 @@ No business calculation lives in a component: columns only format values already
 - `PacingDashboard`: composes header, sub-nav, filters, strip, KPI cards (Pacing tab only), explanation, active table;
   placeholder buttons (No-Budget Report, Export to Excel) show a toast.
 
+## Shared filter area and the Overview page
+
+`filters/SharedFilterArea` renders the date controls, the filter row, the value filters and the data status strip (plus
+the No-Budget Report / Export placeholder toast) from a `usePacingDashboard` result. `PacingDashboard` and
+`OverviewDashboard` both render it, so the two pages share markup, CSS and state logic. The hook takes optional
+`DashboardPeriodOptions` (per-page "today" and baseline periods). Overview-specific components live in
+`components/overview/` with their fixtures and calculations in `modules/overview/`; see [OVERVIEW_PAGE.md](OVERVIEW_PAGE.md).
+
 ## Replacing the fixtures later
 
 Only `modules/pacing/fixtures/index.ts` knows where campaigns come from. A real data source must return the same

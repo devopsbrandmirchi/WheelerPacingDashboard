@@ -6,6 +6,20 @@ Format: `YYYY-MM-DD — [category] description (evidence)`.
 
 Categories: `phase` · `feature` · `architecture` · `database` · `security` · `fix` · `test` · `docs`.
 
+## 2026-12-22
+
+- **feature** — **Overview page rebuilt to the reference screenshots (fixture-driven).** New sections in reference order:
+  7 KPI cards, "Estimated data" note, pacing snapshot, 7 account-category cards, 8 manager cards, manager × category
+  matrix; header `overview` variant with two placeholder link buttons; Overview / Manager Rollup sub-navigation.
+  The filter area was extracted from `PacingDashboard` into `SharedFilterArea` and is rendered by both pages (identical
+  markup, same state hook). `usePacingDashboard`, `DataStatusStrip`, `DashboardHeader` and `MainNavigation` gained
+  optional props with unchanged defaults, so Pacing behaviour is unchanged. Fixtures in `src/modules/overview`; CSS is
+  additive. See `docs/OVERVIEW_PAGE.md` (components, fixtures, tests, visual results, remaining differences,
+  assumptions). Not claimed pixel-identical.
+- **test** — `tests/overview-page.spec.ts` (10 tests); budget-snapshot tests in `overview.spec.ts` / `sorting.spec.ts`
+  adapted and gated on the snapshot. 41 passed, 19 skipped (snapshot absent), tsc / ESLint / build pass.
+- **docs** — `tools/compare-overview.mjs` (reference-vs-implementation comparison helper for the Overview page).
+
 ## 2026-12-21
 
 - **database** — **MongoDB `managers` and `categories` tables (TD-011 amendment).** Added to `wheeler_pacing` next to `dealers`: `managers` (9 documents) and `categories` (7 account categories), each `{ _id, name }` with validator and unique name index, derived from the roster by `scripts/seed-mongodb.mjs`. Server-only `getManagers()` / `getCategories()` added; 1 new mapping test. `dealers` unchanged.
