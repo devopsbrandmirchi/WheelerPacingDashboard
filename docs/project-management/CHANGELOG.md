@@ -8,6 +8,16 @@ Categories: `phase` · `feature` · `architecture` · `database` · `security` �
 
 ## 2026-12-22
 
+- **feature** — **Report page (No-Budget Report tab) built to the reference screenshots (fixture-driven).** New route
+  `/report`: Overview-style header with Report selected (additive `report` header variant), six-tab Report
+  sub-navigation, the shared filter area, and the No-Budget Report (heading, explanation, export button, one block per
+  account with an Insert button or the "already linked" note and a Campaign / Category / Spend / Sheet link table).
+  The main-navigation Report button now navigates; Pacing and Overview markup, CSS and behaviour are unchanged. Other
+  tabs are placeholders. Fixtures in `src/modules/report` (groups not visible in the screenshots are synthetic). See
+  `docs/REPORT_PAGE.md`. Not claimed pixel-identical.
+- **test** — `tests/report-page.spec.ts` (13 tests). Full suite 54 passed / 19 skipped (snapshot absent) / 0 failed;
+  tsc / ESLint / build pass.
+- **docs** — `tools/compare-report.mjs` (reference-vs-implementation comparison helper for the Report page).
 - **feature** — **Overview page rebuilt to the reference screenshots (fixture-driven).** New sections in reference order:
   7 KPI cards, "Estimated data" note, pacing snapshot, 7 account-category cards, 8 manager cards, manager × category
   matrix; header `overview` variant with two placeholder link buttons; Overview / Manager Rollup sub-navigation.

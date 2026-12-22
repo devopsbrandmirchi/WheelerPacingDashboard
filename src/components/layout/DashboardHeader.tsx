@@ -17,13 +17,14 @@ interface DashboardHeaderProps {
   /** Pre-formatted subtitle line (periods, campaign types, generated date). */
   subtitle: string;
   /** Highlighted main-navigation section (defaults to Pacing). */
-  activeNav?: "Overview" | "Pacing";
+  activeNav?: "Overview" | "Pacing" | "Report";
   /**
    * `overview` is the two-row header of the Overview reference: the four main-navigation buttons stay on the right of the
-   * title row and the Budget Sheet / Keyword Audit Dashboard buttons sit on a second row. The default is the approved
-   * Pacing header (Budget Sheet in the navigation row), which is not changed.
+   * title row and the Budget Sheet / Keyword Audit Dashboard buttons sit on a second row. `report` is the same layout
+   * with the slightly taller spacing measured in the Report reference. The default is the approved Pacing header
+   * (Budget Sheet in the navigation row), which is not changed.
    */
-  variant?: "default" | "overview";
+  variant?: "default" | "overview" | "report";
 }
 
 /** Sticky dark-navy header: logo + title/subtitle on the left, main navigation on the right. */
@@ -38,9 +39,9 @@ export function DashboardHeader({ subtitle, activeNav, variant = "default" }: Da
     </div>
   );
 
-  if (variant === "overview") {
+  if (variant === "overview" || variant === "report") {
     return (
-      <header className="wd-header wd-header--overview">
+      <header className={`wd-header wd-header--overview${variant === "report" ? " wd-header--report" : ""}`}>
         <div className="wd-header__row">
           {brand}
           <MainNavigation active={activeNav} showSheetButton={false} />

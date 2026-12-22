@@ -27,6 +27,16 @@ has been reduced from seven to six phases accordingly. Nothing about this decisi
   `docs/VISUAL_ACCEPTANCE_REPORT.md`, `docs/screenshots/`.
 - Project-management documentation set (this directory).
 
+## Report page — No-Budget Report (implemented 2026-12-22)
+
+- `/report` was built to four owner-supplied reference screenshots of the No-Budget Report tab, with **fixture data**
+  (no Supabase, no MongoDB) and the **shared filter area**. The other five Report tabs are placeholders; Issues & Flags
+  is unchanged. The main-navigation Report button now navigates. Pacing and Overview were not altered. Details,
+  fixtures (some groups are synthetic), tests, visual-diff results and the honest list of remaining differences:
+  [../REPORT_PAGE.md](../REPORT_PAGE.md). Not pixel-identical.
+- Verified 2026-12-22 on this working tree (branch `abmirchi-dev`, uncommitted): `npm run typecheck` PASS, `npm run lint`
+  PASS, `npm run build` PASS, `npx playwright test` (with `CHROME_PATH`) 54 passed / 19 skipped / 0 failed.
+
 ## Overview page — reference rebuild (implemented 2026-12-22)
 
 - `/overview` was rebuilt to match three owner-supplied reference screenshots (7 KPI cards, pacing snapshot, 7 category
@@ -122,6 +132,7 @@ about Supabase/Vercel.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-22 | Report page (No-Budget Report tab) built to the reference screenshots with fixtures and the shared filter area (`docs/REPORT_PAGE.md`). Pacing and Overview unchanged. Phase status unchanged. |
 | 2026-12-22 | Overview page rebuilt to the reference screenshots with fixtures and the shared filter area (`docs/OVERVIEW_PAGE.md`). Pacing behaviour unchanged. Phase status unchanged. |
 | 2026-12-21 | TD-011: MongoDB Atlas holds only a `dealers` collection (112 dealers, 9 roster fields; scoped partial reversal of TD-008). `sample_mflix` dropped. Seed script and server-only helper added and run. UI unchanged. |
 | 2026-12-21 | Overview page added (TD-009): read-only view of the master Excel workbook via a git-ignored JSON snapshot. Pacing UI, fixtures and phase status unchanged. |

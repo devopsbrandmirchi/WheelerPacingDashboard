@@ -4,9 +4,9 @@ import { ArrowUpRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { MAIN_NAV_ITEMS } from "@/modules/pacing/configuration";
 
-type NavSection = "Overview" | "Pacing";
+type NavSection = "Overview" | "Pacing" | "Report";
 
-const ROUTES: Record<NavSection, string> = { Overview: "/overview", Pacing: "/pacing" };
+const ROUTES: Record<NavSection, string> = { Overview: "/overview", Pacing: "/pacing", Report: "/report" };
 
 interface MainNavigationProps {
   /** Which real section is open. Defaults to the Pacing page. */
@@ -16,7 +16,7 @@ interface MainNavigationProps {
 }
 
 /**
- * Main navigation. "Overview" and "Pacing" are real sections; Issues & Flags / Report and the Budget Sheet button are
+ * Main navigation. "Overview", "Pacing" and "Report" are real sections; Issues & Flags and the Budget Sheet button are
  * still visual placeholders (no routes exist for them yet).
  */
 export function MainNavigation({ active = "Pacing", showSheetButton = true }: MainNavigationProps) {
@@ -24,7 +24,7 @@ export function MainNavigation({ active = "Pacing", showSheetButton = true }: Ma
   return (
     <nav className="wd-mainnav" aria-label="Main">
       {MAIN_NAV_ITEMS.map((item) => {
-        const real = item === "Overview" || item === "Pacing";
+        const real = item === "Overview" || item === "Pacing" || item === "Report";
         return (
           <button
             key={item}

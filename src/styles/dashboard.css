@@ -1177,7 +1177,8 @@ button.wd-multiselect__item {
   line-height: 28px;
 }
 /* Overview main area uses the lighter content background of the reference (filters/header stay on the beige body). */
-.wd-main--overview {
+.wd-main--overview,
+.wd-main--report {
   background: #f4f2ef;
 }
 
@@ -1245,4 +1246,123 @@ button.wd-multiselect__item {
 }
 .wd-xtab__total {
   font-weight: 700;
+}
+/* ------------------------------------------------------------------ Report page: No-Budget Report (additive) */
+.wd-header--report {
+  gap: 9px;
+  padding-top: 13px;
+  padding-bottom: 12px;
+}
+.wd-main--report {
+  padding-right: 14px;
+}
+.wd-nb {
+  margin-top: 30px;
+}
+.wd-nb__title {
+  margin: 0 0 10px;
+}
+.wd-nb__explain {
+  margin: 0 0 14px;
+}
+.wd-nb__export {
+  display: flex;
+  margin-bottom: 34px;
+  font-size: 14.2px;
+}
+.wd-nb__group {
+  margin-top: 14px;
+}
+.wd-nb__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 33px;
+  margin-bottom: 5.7px;
+}
+.wd-nb__group--linked {
+  margin-top: 20px;
+}
+.wd-nb__group--linked .wd-nb__head {
+  min-height: 20px;
+  margin-bottom: 5px;
+}
+.wd-nb__name {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  color: #0f2d52;
+}
+.wd-nb__meta {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #4b5d73;
+}
+.wd-nb__insert {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 33px;
+  padding: 0 16px;
+  border: 1px solid var(--wd-navy);
+  border-radius: 8px;
+  background: var(--wd-navy);
+  color: #fff;
+  font-size: 14.4px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.wd-nb__insert:hover {
+  background: var(--wd-navy-hover);
+}
+.wd-nb__play {
+  font-size: 9px;
+}
+.wd-nb__linked {
+  font-size: 12px;
+  color: #6b7280;
+  white-space: nowrap;
+}
+.wd-nb__card {
+  max-height: none;
+  min-height: 0;
+  margin-right: 0;
+}
+.wd-nb__table {
+  table-layout: auto;
+  font-size: 13.4px;
+}
+.wd-nb__table th,
+.wd-nb__table td {
+  padding: 8.95px 12px 8.95px 10px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.wd-nb__table th.is-right,
+.wd-nb__table td.is-right {
+  padding-right: 6px;
+}
+.wd-nb__table th:first-child,
+.wd-nb__table td:first-child {
+  padding-right: 10px;
+}
+.wd-nb__table th:last-child,
+.wd-nb__table td:last-child {
+  padding-left: 15px;
+  padding-right: 5px;
+}
+.wd-nb__table thead th {
+  height: 33px;
+  font-size: 11.9px;
+}
+.wd-nb__pill {
+  height: 18px;
+  font-size: 11.4px;
+  padding: 0 8.5px;
+}
+.wd-nb__pill--row {
+  background: #e6ebf1;
+  color: #475569;
 }

@@ -60,6 +60,9 @@ the No-Budget Report / Export placeholder toast) from a `usePacingDashboard` res
 `DashboardPeriodOptions` (per-page "today" and baseline periods). Overview-specific components live in
 `components/overview/` with their fixtures and calculations in `modules/overview/`; see [OVERVIEW_PAGE.md](OVERVIEW_PAGE.md).
 
+The Report page (`/report`) renders the same `SharedFilterArea` with the same hook; its components live in
+`components/report/` and its fixtures in `modules/report/`; see [REPORT_PAGE.md](REPORT_PAGE.md).
+
 ## Replacing the fixtures later
 
 Only `modules/pacing/fixtures/index.ts` knows where campaigns come from. A real data source must return the same
