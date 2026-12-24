@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated:** 2026-12-24 (Profile layout refresh)
+**Last updated:** 2026-12-24 (README rewritten as a full project overview)
 **Update this file at the end of every development session and whenever a phase starts, finishes or changes status.**
 
 ## Architecture decision (2026-12-24, TD-012 / TD-015)
@@ -120,6 +120,8 @@ What these results do **not** prove: pixel accuracy, real Wheeler feed rows, S3 
 
 | Date | Change |
 | --- | --- |
+| 2026-12-24 | README rewritten as a full project overview: status, architecture, routes, setup, and docs. |
+| 2026-12-24 | README updated for Phase 2 login, Profile, sample feed import, and current routes. |
 | 2026-12-24 | Profile page layout refresh (TD-019). |
 | 2026-12-24 | Admin can add emp manager logins from Profile (TD-018). |
 | 2026-12-24 | Profile password update added (TD-017). |
