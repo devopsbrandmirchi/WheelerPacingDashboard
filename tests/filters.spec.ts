@@ -65,7 +65,7 @@ test.describe("Pacing filters", () => {
     await open(page);
     const cases: [string, string, string][] = [
       ["Manager", MANAGERS[0], MANAGERS[0]],
-      ["Account", "moix", "Airstream Of Arkansas - Moix"],
+      ["Account", "Dealer 03", "Sample Dealer 03"],
       ["Account Category", ACCOUNT_CATEGORIES[0], ACCOUNT_CATEGORIES[0]],
       ["Campaign Category", CAMPAIGN_CATEGORIES[0], CAMPAIGN_CATEGORIES[0]],
       ["Location", LOCATIONS[0], LOCATIONS[0]],
@@ -91,8 +91,8 @@ test.describe("Pacing filters", () => {
     await page.getByLabel("Value filter dimension").selectOption("account");
     await expect(page.getByRole("button", { name: "Value filter value", exact: true })).toContainText("(any)");
     await page.getByRole("button", { name: "Value filter value", exact: true }).click();
-    await page.getByLabel("Search Value filter value").fill("moix");
-    await expect(page.locator(".wd-select-search [role=option]")).toHaveCount(ACCOUNTS.filter((a) => a.name.toLowerCase().includes("moix")).length);
+    await page.getByLabel("Search Value filter value").fill("Dealer 03");
+    await expect(page.locator(".wd-select-search [role=option]")).toHaveCount(ACCOUNTS.filter((a) => a.name.toLowerCase().includes("dealer 03")).length);
   });
 
   test("Manager filter: each single manager and a pair", async ({ page }) => {
@@ -139,13 +139,13 @@ test.describe("Pacing filters", () => {
     // Account: filter the list by typing, then uncheck one account -> everyone else remains
     await page.getByRole("button", { name: "Account filter" }).click();
     const pop = page.locator(".wd-multiselect__pop");
-    await pop.getByPlaceholder("Search account...").fill("moix");
-    await expect(pop.getByRole("checkbox")).toHaveCount(ACCOUNTS.filter((a) => a.name.toLowerCase().includes("moix")).length);
-    await pop.getByRole("checkbox", { name: "Airstream Of Arkansas - Moix" }).click();
+    await pop.getByPlaceholder("Search account...").fill("Dealer 03");
+    await expect(pop.getByRole("checkbox")).toHaveCount(ACCOUNTS.filter((a) => a.name.toLowerCase().includes("dealer 03")).length);
+    await pop.getByRole("checkbox", { name: "Sample Dealer 03" }).click();
     await pop.getByRole("button", { name: "Done" }).click();
     await expectAccounts(page, 111);
     await expect(page.getByRole("button", { name: "Account filter" })).toContainText("Account: 111 selected");
-    await expect(table(page, "Pacing by account").getByText("Airstream Of Arkansas - Moix", { exact: true })).toHaveCount(0);
+    await expect(table(page, "Pacing by account").getByText("Sample Dealer 03", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Account filter" }).click();
     await page.locator(".wd-multiselect__pop").getByRole("button", { name: "All", exact: true }).click();
     await expectAccounts(page, 112);
@@ -166,7 +166,7 @@ test.describe("Pacing filters", () => {
   test("Search box: case-insensitive partial match on the account name, no match, clear", async ({ page }) => {
     await open(page);
     const search = page.getByRole("searchbox", { name: "Search" });
-    for (const term of ["rv", "RV STORE", "harley", "  moix  "]) {
+    for (const term of ["sample", "DEALER 01", "dealer 07", "  Dealer 03  "]) {
       await search.fill(term);
       const q = term.trim().toLowerCase();
       const ids = new Set(CAMPAIGNS.filter((c) => ACCOUNT.get(c.accountId)!.name.toLowerCase().includes(q)).map((c) => c.accountId));
@@ -315,7 +315,13 @@ test.describe("Pacing filters", () => {
     await expect(kpiAccounts()).toHaveText(String(ACCOUNTS.filter((a) => a.status !== "removed").length));
     const m = MANAGERS[0];
     await selectOnly(page, "Manager", MANAGERS, [m]);
-    await expect(kpiAccounts()).toHaveText(String(accountsOf(CAMPAIGNS.filter((c) => ACCOUNT.get(c.accountId)!.manager === m))));
+    const managerIds = new Set(
+      CAMPAIGNS.filter((c) => {
+        const account = ACCOUNT.get(c.accountId)!;
+        return account.manager === m && account.status !== "removed";
+      }).map((c) => c.accountId),
+    );
+    await expect(kpiAccounts()).toHaveText(String(managerIds.size));
   });
 });
 

@@ -1,6 +1,6 @@
 /**
  * Number formatting used across the dashboard.
- * The reference uses Indian digit grouping (e.g. $3,97,810 / 4,16,104), so `en-IN` is used on purpose.
+ * The reference uses Indian digit grouping (e.g. $4,12,500 / 3,10,000), so `en-IN` is used on purpose.
  */
 const INR_GROUPING = "en-IN";
 

@@ -1,35 +1,38 @@
 # Architecture
 
-Last updated: 2026-12-21. Every section is labelled **IMPLEMENTED** (verified in the repository) or **PROPOSED**
+Last updated: 2026-12-24. Every section is labelled **IMPLEMENTED** (verified in the repository) or **PROPOSED**
 (target design, not built, not yet approved in detail). Related: [PROJECT_MASTER_PLAN.md](PROJECT_MASTER_PLAN.md),
 [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md), front-end detail in [`../COMPONENT_ARCHITECTURE.md`](../COMPONENT_ARCHITECTURE.md).
 
-> **Architecture decision of 2026-12-21 (TD-008):** the existing **Supabase PostgreSQL** database is the **only**
-> database. The dashboard reads it directly through a server-side data-access layer. There is no intermediate,
-> reporting or replica database and no data-synchronization job. Nothing below labelled PROPOSED has been built.
+> **Architecture decision of 2026-12-24 (TD-012):** Google Ads metrics come from the **Serpulix file feed**. The
+> dashboard reads no Serpulix database and does not use Supabase. MongoDB holds the roster (TD-011) plus login
+> `users` and `roles` (TD-015). TD-008 is superseded.
 
 ## 1. Overview
 
 ```
-        (PROPOSED — not built)                                              (IMPLEMENTED today)
-Supabase PostgreSQL  ──►  Next.js server-side data-access layer  ──►  Next.js Route Handlers /   ──►  Browser (React UI)
-(only database,            (service modules, Zod validation,          server components            ◄──  currently reads local
- source of truth)           server-only credentials)                  (JSON / rendered output)          JSON fixtures instead
+Serpulix daily files  ──►  Next.js server import (read-only key)  ──►  git-ignored feed store
+Master Sheet / Mongo roster (budgets, managers, categories, locations)
+                                      │
+                                      ▼
+                         Pacing calculations in the dashboard
+                                      │
+                                      ▼
+                         Browser UI (login required; fixtures until the UI is switched)
 ```
 
-Today only the browser UI exists. It reads two JSON fixture files bundled into the app; there is no server-side data
-access of any kind.
+Today the UI still reads made-up fixture files. The sample feed can be imported on the server into a git-ignored
+store. The UI is not switched to that store in this round.
 
-Target stack (PROPOSED unless stated): Next.js App Router (IMPLEMENTED) · React and TypeScript (IMPLEMENTED) ·
-Tailwind CSS plus the existing custom styling (IMPLEMENTED) · Vercel hosting · Supabase PostgreSQL via the Supabase
-JavaScript client · Zod validation · Vitest and Playwright testing (Playwright IMPLEMENTED; Zod, Vitest and the
-Supabase client are **not installed**).
+Target stack: Next.js App Router (IMPLEMENTED) · React and TypeScript (IMPLEMENTED) · Tailwind CSS plus the existing
+custom styling (IMPLEMENTED) · Vercel hosting · Serpulix file feed · MongoDB roster · Playwright testing
+(IMPLEMENTED).
 
 ## 2. Application architecture — IMPLEMENTED
 
 Next.js 16.5.3 App Router (`cacheComponents` and `partialPrefetching` enabled, Turbopack), React 19.3.1, TypeScript 5,
 Tailwind CSS 4 (reset only) plus a hand-written stylesheet. A **modular monolith** (TD-001): one deployable app.
-`/` redirects to `/pacing`; `/pacing` renders `PacingDashboard`; both are statically prerendered.
+`/` redirects to `/pacing`; `/pacing` renders `PacingDashboard` after login. Pages are partially prerendered; session reads stream at request time.
 
 > `AGENTS.md` warns that this Next.js version has breaking changes. Read the relevant guide under
 > `node_modules/next/dist/docs/` before writing framework-level code (especially Route Handlers and caching).
@@ -73,57 +76,46 @@ dashboard needs, via Next.js APIs / server components.
   calculations and must stay the single definition of each metric. Where each calculation runs (SQL vs. server code)
   is a Phase 3 decision based on Phase 2 findings and query performance.
 
-## 5. Supabase data-access layer — PROPOSED (nothing implemented)
+## 5. Feed import layer — sample import IMPLEMENTED; real S3 PROPOSED
 
-- Server-side modules (for example under `src/server/...`; location not yet decided) own all Supabase queries, query
-  construction, mapping of rows to domain types, and error translation.
-- Reusable query/service modules per concern (accounts, campaigns, daily metrics, budgets), each returning typed,
-  validated results. Components and Route Handlers never build raw queries.
-- Uses the Supabase JavaScript client, **server-side wherever possible**.
-- Avoids unnecessary queries and repeated calculations (batching, selective columns, server-side filtering and
-  pagination, caching where safe). Strategy is a Phase 3 deliverable.
-- The table and column names it will query are **UNKNOWN** until Phase 2 (see [DATA_DICTIONARY.md](DATA_DICTIONARY.md)).
-- This layer is read-only unless the owner explicitly approves otherwise (writing back to Supabase is out of scope).
+- Server-side modules under `src/server/feed/` read `manifest.json`, download or copy feed files, check SHA-256 and
+  row counts, and replace whole data sets / months in a git-ignored store.
+- Local/sample source: `SERPULIX_FEED_DIR`. Real source later: private S3 prefix with a read-only key.
+- The importer stops and keeps the previous copy when a check fails.
+- The UI does not read the feed store in this round.
 
-## 6. Supabase PostgreSQL — the only database (existing; integration PROPOSED)
+## 6. Data stores
 
 | System | Role | Notes |
 | --- | --- | --- |
-| Supabase PostgreSQL | Only database; source of truth for Google Ads data and (if stored there) budget master data (TD-002, TD-008) | Existing database owned outside this project. Schema unknown until Phase 2. No client, credentials or code exist in this repository. |
+| Serpulix file feed | Only Google Ads source (TD-012) | Daily `accounts`, `campaigns`, `campaign_day` files. No Serpulix database login. |
+| Git-ignored feed store | Server copy of the imported feed | Not committed. UI not wired yet. |
+| MongoDB Atlas `wheeler_pacing` | Roster (TD-011) and login (TD-015) | `dealers`, `managers`, `categories`, `users`, `roles`. No Google Ads metrics. |
+| Made-up fixtures | Current UI data | Names and amounts are synthetic (TD-014). |
 
-No other database, cache-as-database, replica, warehouse or synchronization job is part of the architecture, **with one
-scoped exception (TD-011, IMPLEMENTED):** a MongoDB Atlas database (`wheeler_pacing`) that holds only the `dealers` collection
-(112 dealers, 9 roster fields) plus the `managers` (9) and `categories` (7 account categories) lookup collections, seeded from the Budget Sheet snapshot by `scripts/seed-mongodb.mjs` and read through the
-server-only `getDealers()` in `src/server/mongo/`. It holds no Google Ads metrics and is not wired into the UI.
+Supabase is not used. TD-008 is superseded.
 
-Consequence to manage (TD-008): dashboard queries, filtering and aggregation run against the live database, so query
-efficiency, indexing and database load must be evaluated before production (Phases 3 and 6). Any index, view, function
-or policy change in Supabase requires a separate, explicit owner approval; none is made or assumed by these documents.
+## 7. Authentication — IMPLEMENTED (TD-013)
 
-## 7. Authentication, authorization and RLS — PROPOSED
+- Named-user login on every page and data route. No public registration.
+- Session cookie is `httpOnly`. Passwords are hashed in MongoDB `users`. Each user is `admin` or `emp` (`roles`).
+- `src/proxy.ts` redirects unauthenticated page requests to `/login` and returns 401 for unauthenticated `/api/*`.
+- Server `verifySession()` is the real check. Authenticated responses use `Cache-Control: private, no-store`.
+- `/profile` shows the signed-in username and role (TD-016). Passwords are not displayed.
+- A signed-in user can update their own password on `/profile` (TD-017). The new password is stored hashed.
+- A signed-in admin can add an emp manager login from `/profile` (TD-018). Emp users cannot add users.
+- `/profile` uses a wider card layout (TD-019). Pacing tables, filters and KPI cards stay frozen.
 
-- No frontend login or registration in the initial release (TD-005). Read APIs therefore have no per-user
-  authorization; exposure of the deployed site is an **open question for the owner** (see §11).
-- **Row Level Security (RLS):** the publishable/anon key may be used only where appropriate and only against tables
-  whose RLS policies are correctly configured. Which tables have RLS enabled, and what the policies allow, is
-  **UNKNOWN** until Phase 2 inspects them (read-only); Phase 3 reviews them and proposes any changes to the owner.
-- The service-role/secret key bypasses RLS. It is used **only on the server**, only when genuinely required, and only
-  behind code paths that are appropriately authorized and that limit what they return.
-- Which key each data-access path uses is a Phase 3 decision, recorded as a new TD entry.
+## 8. Environment variables and secret management
 
-## 8. Environment variables and secret management — none exist today
+Server only, git-ignored `.env.local`, never `NEXT_PUBLIC_`. Names only:
 
-`MONGODB_URI` (required) and `MONGODB_DB` (optional, default `wheeler_pacing`) are used by the MongoDB seed script and
-`src/server/mongo/` (TD-011): server only, git-ignored `.env.local`, never `NEXT_PUBLIC_`. Otherwise no `process.env`
-usage exists. Proposed **names only** (final names to be
-confirmed when the code is written; values must never be written in documentation or committed):
-
-| Proposed name | Purpose | Exposure |
+| Name | Purpose | Exposure |
 | --- | --- | --- |
-| `MONGODB_URI` / `MONGODB_DB` | MongoDB Atlas connection (TD-011, `dealers`, `managers`, `categories` only) | **Server only. Never `NEXT_PUBLIC_`, never logged** |
-| `SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | URL is not secret; the `NEXT_PUBLIC_` form is needed only if browser code uses it |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or anon key) | Publishable key, only if the browser ever queries Supabase | Public by design; safe **only** with correct RLS |
-| `SUPABASE_SERVICE_ROLE_KEY` (secret key) | Privileged server-side access, only if genuinely required | **Server only. Never `NEXT_PUBLIC_`, never sent to the client, never logged** |
+| `MONGODB_URI` / `MONGODB_DB` | MongoDB Atlas roster and login users/roles (TD-011, TD-015) | **Server only. Never `NEXT_PUBLIC_`, never logged** |
+| `SESSION_SECRET` | Signs the login session cookie | **Server only** |
+| `SERPULIX_FEED_DIR` | Local/sample feed folder | **Server only** |
+| `SERPULIX_FEED_REGION` / `BUCKET` / `PREFIX` / `ACCESS_KEY_ID` / `SECRET_ACCESS_KEY` | Future S3 feed download | **Server only. Never `NEXT_PUBLIC_`, never logged** |
 
 Boundaries:
 
@@ -147,18 +139,15 @@ sort, pagination), response envelope, error format, caching headers. Not yet dec
 
 ## 11. Deployment and security boundaries
 
-**Deployment — PROPOSED:** Vercel hosts the Next.js app (static UI + serverless Route Handlers / server components).
-Supabase is an external service. There is currently no Vercel project configuration, no CI and no production
-deployment.
+**Deployment — PROPOSED:** Vercel hosts the Next.js app. There is currently no Vercel project configuration, no CI
+and no production deployment. Real feed data must not be deployed until the repository is private and Wheeler agrees.
 
-**Security — IMPLEMENTED:** none needed yet (static UI, no secrets, no backend, no auth; TD-005).
+**Security — IMPLEMENTED:** named-user login (TD-013); made-up fixtures (TD-014); feed import store git-ignored.
 
-**Security — PROPOSED rules (TD-006, TD-008):**
+**Security rules (TD-006, TD-012, TD-013):**
 
-1. All privileged database credentials live in server-side environment variables only.
-2. Any write or maintenance endpoint (none is planned) requires protection and is never callable anonymously.
-3. Read APIs expose only the data the dashboard needs; validate and bound all query parameters.
+1. All privileged credentials live in server-side environment variables only.
+2. Any write or maintenance endpoint requires a logged-in session.
+3. Feed files and real client rows stay off the repository, fixtures, tests, screenshots and docs.
 4. No secrets in the repository, logs, tests or documentation.
-5. Because there is no frontend login in the initial release, the read APIs are reachable by anyone who can reach the
-   site. Whether the deployment needs network-level protection (e.g. Vercel password/IP protection) is an **open
-   question for the owner**, not a decision.
+5. Unauthenticated visitors see the login page only.

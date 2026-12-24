@@ -142,6 +142,34 @@ body.wd-body {
   text-overflow: ellipsis;
 }
 
+.wd-header__nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.wd-signout {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.92);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wd-signout:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.wd-profilelink {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: rgba(255, 255, 255, 0.92);
+}
+
 .wd-mainnav {
   display: flex;
   align-items: center;
@@ -1365,4 +1393,219 @@ button.wd-multiselect__item {
 .wd-nb__pill--row {
   background: #e6ebf1;
   color: #475569;
+}
+
+/* ------------------------------------------------------------------ Login (additive; Pacing layout unchanged) */
+.wd-login {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--wd-beige);
+}
+.wd-login__card {
+  width: 380px;
+  padding: 28px 28px 24px;
+  background: #fff;
+  border: 1px solid var(--wd-card-border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(1, 47, 87, 0.08);
+}
+.wd-login__card .wd-logo {
+  margin-bottom: 16px;
+}
+.wd-login__title {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: var(--wd-navy);
+}
+.wd-login__hint {
+  margin: 0 0 18px;
+  color: var(--wd-muted);
+}
+.wd-login__form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wd-login__label {
+  margin-top: 8px;
+  font-weight: 600;
+  color: var(--wd-text-2);
+}
+.wd-login__form input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--wd-line);
+  border-radius: 8px;
+  font: inherit;
+}
+.wd-login__error {
+  margin: 8px 0 0;
+  color: var(--wd-red);
+}
+.wd-login__submit {
+  margin-top: 14px;
+  height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--wd-navy);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wd-login__submit:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+/* ------------------------------------------------------------------ Profile (additive; Pacing layout unchanged) */
+.wd-profile {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.wd-profile__intro {
+  margin-bottom: 16px;
+}
+.wd-profile__title {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: var(--wd-navy);
+}
+.wd-profile__hint {
+  margin: 0;
+  color: var(--wd-muted);
+}
+.wd-profile__grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 520px);
+  gap: 18px;
+  justify-content: center;
+}
+.wd-profile--admin .wd-profile__grid {
+  grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr);
+  justify-content: stretch;
+}
+.wd-profile__card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 28px;
+  background: #fff;
+  border: 1px solid var(--wd-card-border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(1, 47, 87, 0.08);
+}
+.wd-profile__identity {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--wd-line);
+}
+.wd-profile__kicker {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--wd-muted);
+  text-transform: uppercase;
+}
+.wd-profile__username {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--wd-navy);
+}
+.wd-profile__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #f6f1eb;
+  border: 1px solid var(--wd-line);
+  color: var(--wd-navy);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wd-profile__badge--admin {
+  background: #e8f4f3;
+  border-color: #b7ddd9;
+}
+.wd-profile__roleid {
+  color: var(--wd-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.wd-profile__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--wd-line);
+}
+.wd-profile__back {
+  color: var(--wd-navy);
+  font-weight: 600;
+  text-decoration: none;
+}
+.wd-profile__back:hover {
+  text-decoration: underline;
+}
+.wd-profile .wd-login__submit {
+  margin-top: 0;
+  padding: 0 16px;
+}
+.wd-profile__password {
+  margin-top: 18px;
+}
+.wd-profile__subtitle {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: var(--wd-navy);
+}
+.wd-profile .wd-login__form input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.wd-profile__success {
+  margin: 8px 0 0;
+  color: var(--wd-teal);
+  font-weight: 600;
+}
+.wd-profile__password .wd-login__submit,
+.wd-profile__admin .wd-login__submit {
+  margin-top: 14px;
+  width: 100%;
+}
+.wd-profile__admin .wd-profile__hint {
+  margin: 6px 0 14px;
+}
+.wd-profile__team {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #faf7f4;
+  border: 1px solid var(--wd-line-soft);
+  border-radius: 10px;
+}
+.wd-profile__emplist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wd-profile__emplist li {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--wd-line);
+  color: var(--wd-navy);
+  font-weight: 600;
 }

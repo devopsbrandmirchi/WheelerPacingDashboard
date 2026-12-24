@@ -1,7 +1,8 @@
 # Wheeler Search Pacing Dashboard — Phase 1 (UI only)
 
 Pixel-matched Next.js (App Router) + React + TypeScript + Tailwind implementation of the Wheeler Search Pacing
-Dashboard, driven entirely by deterministic fixture data. No database, auth, Google Ads API or cron.
+Dashboard. The UI still reads made-up fixture data. Named-user login is required. Sample Serpulix feed import
+writes a git-ignored server store and is not wired into the UI yet.
 
 Scope: the **Pacing** section with its four sub-tabs (Pacing, By Category, By Location, By Campaign).
 The **Overview** page (`/overview`) is a read-only, budget-only view of the master Excel workbook (see TD-009).
@@ -17,6 +18,9 @@ npm run typecheck   # tsc --noEmit
 npm test            # Playwright UI tests (needs `npm run build` first; serves on :3100)
 npm run fixtures    # regenerate src/modules/pacing/fixtures/*.json (deterministic)
 npm run import:budget -- "C:\path\All Dealers Pacing Sheets - Master.xlsx"   # Excel snapshot (git-ignored) for /overview
+npm run seed:auth                                 # MongoDB roles admin/emp and users collection
+npm run auth:user -- add <username> <password> <admin|emp>
+npm run import:feed   # sample/local feed from SERPULIX_FEED_DIR into .data/feed
 node tools/compare.mjs <tab> <top|bottom|px> <refIndex|-> <out.png> [vw vh] [crop]   # reference vs implementation
 ```
 

@@ -1,4 +1,8 @@
+"use client";
+
 import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import { logoutAction } from "@/app/login/actions";
 import { DASHBOARD_TITLE } from "@/modules/pacing/configuration";
 import { MainNavigation } from "./MainNavigation";
 
@@ -16,8 +20,8 @@ function WheelerLogo() {
 interface DashboardHeaderProps {
   /** Pre-formatted subtitle line (periods, campaign types, generated date). */
   subtitle: string;
-  /** Highlighted main-navigation section (defaults to Pacing). */
-  activeNav?: "Overview" | "Pacing" | "Report";
+  /** Highlighted main-navigation section (defaults to Pacing). `null` highlights none. */
+  activeNav?: "Overview" | "Pacing" | "Report" | null;
   /**
    * `overview` is the two-row header of the Overview reference: the four main-navigation buttons stay on the right of the
    * title row and the Budget Sheet / Keyword Audit Dashboard buttons sit on a second row. `report` is the same layout
@@ -39,12 +43,28 @@ export function DashboardHeader({ subtitle, activeNav, variant = "default" }: Da
     </div>
   );
 
+  const accountActions = (
+    <>
+      <Link href="/profile" className="wd-signout wd-profilelink">
+        Profile
+      </Link>
+      <form action={logoutAction}>
+        <button type="submit" className="wd-signout">
+          Sign out
+        </button>
+      </form>
+    </>
+  );
+
   if (variant === "overview" || variant === "report") {
     return (
       <header className={`wd-header wd-header--overview${variant === "report" ? " wd-header--report" : ""}`}>
         <div className="wd-header__row">
           {brand}
-          <MainNavigation active={activeNav} showSheetButton={false} />
+          <div className="wd-header__nav">
+            <MainNavigation active={activeNav} showSheetButton={false} />
+            {accountActions}
+          </div>
         </div>
         <div className="wd-header__links" role="group" aria-label="External dashboards">
           {/* Visual placeholders like the Budget Sheet button on the Pacing page: no external URLs exist yet. */}
@@ -64,7 +84,10 @@ export function DashboardHeader({ subtitle, activeNav, variant = "default" }: Da
   return (
     <header className="wd-header">
       {brand}
-      <MainNavigation active={activeNav} />
+      <div className="wd-header__nav">
+        <MainNavigation active={activeNav} />
+        {accountActions}
+      </div>
     </header>
   );
 }

@@ -10,47 +10,47 @@ import { REFERENCE_OVERVIEW } from "../src/modules/overview/fixtures/referenceOv
 const model = buildOverviewModel(REFERENCE_OVERVIEW, OVERVIEW_PERIOD_OPTIONS.baseline.current, OVERVIEW_PERIOD_OPTIONS.baseline.compare);
 
 test.describe("overview model (fixture)", () => {
-  test("KPIs reconcile: 112 accounts, 104 active, 8 inactive, $3,97,810 budget", () => {
+  test("KPIs reconcile: 112 accounts, 104 active, 8 inactive, $4,12,500 budget", () => {
     expect(model.kpis).toMatchObject({
       totalAccounts: 112,
       activeAccounts: 104,
       inactiveAccounts: 8,
       accessErrorAccounts: 0,
-      totalBudget: 397810,
+      totalBudget: 412500,
       activeWithBudget: 104,
-      currentSpend: 235668,
-      compareSpend: 380945,
+      currentSpend: 198400,
+      compareSpend: 301250,
     });
-    expect(model.snapshot).toEqual({ onPace: 57, watch: 40, offPace: 7 });
+    expect(model.snapshot).toEqual({ onPace: 50, watch: 40, offPace: 14 });
     expect(model.snapshot.onPace + model.snapshot.watch + model.snapshot.offPace).toBe(104);
   });
 
   test("category cards, manager cards and the matrix all add up to the same total", () => {
     expect(model.categories.map((c) => [c.name, c.accounts, c.budget])).toEqual([
-      ["RV", 41, 224661],
-      ["Powersports", 39, 90449],
-      ["Auto", 10, 48350],
-      ["Motorcycle", 9, 26400],
-      ["Boats", 3, 5875],
-      ["Service", 1, 1675],
-      ["Apartment", 1, 400],
+      ["RV", 41, 239000],
+      ["Powersports", 39, 91000],
+      ["Auto", 10, 47000],
+      ["Motorcycle", 9, 27000],
+      ["Boats", 3, 6000],
+      ["Service", 1, 2000],
+      ["Apartment", 1, 500],
     ]);
     expect(model.managers.map((m) => [m.name, m.accounts, m.budget])).toEqual([
-      ["Shalini", 18, 126950],
-      ["Kavita", 32, 103311],
-      ["Sreyashi", 26, 89700],
-      ["Ishika", 11, 33675],
-      ["Shreya", 12, 31999],
-      ["Shweta", 2, 5575],
-      ["Sunidhi", 1, 4200],
-      ["Nikita", 2, 2400],
+      ["Shalini", 18, 128500],
+      ["Kavita", 32, 117500],
+      ["Sreyashi", 26, 88500],
+      ["Ishika", 11, 34000],
+      ["Shreya", 12, 32000],
+      ["Shweta", 2, 5500],
+      ["Sunidhi", 1, 4000],
+      ["Nikita", 2, 2500],
     ]);
     const sum = (v: number[]) => v.reduce((s, n) => s + n, 0);
-    expect(sum(model.categories.map((c) => c.budget))).toBe(397810);
-    expect(sum(model.managers.map((m) => m.budget))).toBe(397810);
-    expect(model.crossTab.totals.total).toBe(397810);
-    expect(sum(model.crossTab.rows.map((r) => r.total))).toBe(397810);
-    expect(model.crossTab.rows.find((r) => r.manager === "Kavita")?.byCategory).toMatchObject({ RV: 64961, Powersports: 25500, Auto: 4850 });
+    expect(sum(model.categories.map((c) => c.budget))).toBe(412500);
+    expect(sum(model.managers.map((m) => m.budget))).toBe(412500);
+    expect(model.crossTab.totals.total).toBe(412500);
+    expect(sum(model.crossTab.rows.map((r) => r.total))).toBe(412500);
+    expect(model.crossTab.rows.find((r) => r.manager === "Kavita")?.byCategory).toMatchObject({ RV: 78000, Powersports: 26000, Auto: 5000 });
   });
 });
 
@@ -119,10 +119,10 @@ test.describe("overview page", () => {
       "current period spend",
       "compare period spend",
     ]);
-    await expect(summary).toContainText("$3,97,810");
+    await expect(summary).toContainText("$4,12,500");
     await expect(summary).toContainText("104 active accounts with a budget");
-    await expect(summary).toContainText("$2,35,668");
-    await expect(summary).toContainText("$3,80,945");
+    await expect(summary).toContainText("$1,98,400");
+    await expect(summary).toContainText("$3,01,250");
     await expect(page.locator(".wd-estnote")).toContainText("Estimated data");
 
     const headings = await page.locator("main h2.wd-section__title").allInnerTexts();
@@ -136,15 +136,15 @@ test.describe("overview page", () => {
     const snapshot = page.locator(".wd-kpi--snapshot");
     await expect(snapshot).toHaveCount(3);
     await expect(snapshot.nth(0)).toContainText("On pace (85\u2013115%)");
-    await expect(snapshot.nth(0)).toContainText("57");
+    await expect(snapshot.nth(0)).toContainText("50");
     await expect(snapshot.nth(1)).toContainText("40");
     await expect(snapshot.nth(2)).toContainText("Off pace");
-    await expect(snapshot.nth(2)).toContainText("7");
+    await expect(snapshot.nth(2)).toContainText("14");
 
     await expect(page.getByTestId("category-card")).toHaveCount(7);
-    await expect(page.getByTestId("category-card").first()).toContainText("$2,24,661 total budget");
+    await expect(page.getByTestId("category-card").first()).toContainText("$2,39,000 total budget");
     await expect(page.getByTestId("manager-card")).toHaveCount(8);
-    await expect(page.getByTestId("manager-card").first()).toContainText("$1,26,950");
+    await expect(page.getByTestId("manager-card").first()).toContainText("$1,28,500");
   });
 
   test("the manager x category matrix has the reference columns, rows, dashes and bold totals", async ({ page }) => {
@@ -164,11 +164,11 @@ test.describe("overview page", () => {
     await expect(table.locator("tbody tr")).toHaveCount(9); // 8 managers + Total
     const first = table.locator("tbody tr").first();
     await expect(first.locator("td").first()).toHaveText("Shalini");
-    await expect(first).toContainText("$97,200");
+    await expect(first).toContainText("$98,000");
     await expect(first.locator(".wd-dash").first()).toHaveText("\u2014"); // empty cells are dashes
     const total = table.locator("tr.is-total");
     await expect(total).toContainText("Total");
-    await expect(total).toContainText("$3,97,810");
+    await expect(total).toContainText("$4,12,500");
     expect(await total.locator("td").first().evaluate((el) => Number(getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(600);
   });
 
@@ -189,7 +189,7 @@ test.describe("overview page", () => {
 
   test("Clear all filters resets the shared filters", async ({ page }) => {
     await open(page);
-    await page.getByRole("searchbox", { name: "Search" }).fill("moix");
+    await page.getByRole("searchbox", { name: "Search" }).fill("Dealer 03");
     await expect(page.locator(".wd-count")).not.toHaveText("112 of 112 accounts");
     await page.getByRole("button", { name: "Clear all filters" }).click();
     await expect(page.locator(".wd-count")).toHaveText("112 of 112 accounts");

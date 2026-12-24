@@ -12,6 +12,12 @@ TD-001 to TD-007 were stated by the project owner in the governance brief of 202
 TD-002, TD-004 and TD-006 where they referred to MongoDB or synchronization. TD-003 is kept below, marked Superseded,
 for history only; it must not be followed.
 
+**2026-12-24:** TD-012 (Serpulix file feed) supersedes TD-008 as the Google Ads data source. TD-013 supersedes TD-005
+(named-user login). TD-014 records the approved fixture-content change. TD-011 (MongoDB roster only) remains in force
+for roster data. TD-015 adds MongoDB `users` and `roles` for login. TD-016 adds a signed-in Profile page. TD-017 lets a
+signed-in user update their own password. TD-018 lets an admin add emp manager logins from Profile. TD-019 records the
+owner-requested Profile layout refresh. TD-008 is kept below, marked Superseded, for history only.
+
 ---
 
 ## TD-001: Next.js modular monolith
@@ -62,7 +68,7 @@ for history only; it must not be followed.
 ## TD-005: No frontend login or registration in the initial release
 
 - **Date:** 2026-12-20
-- **Status:** Approved
+- **Status:** **Superseded by TD-013 on 2026-12-24.**
 - **Context:** Initial version targets internal use without user accounts.
 - **Decision:** No login, registration or user-management UI in the initial release.
 - **Reason:** Owner scope decision.
@@ -95,7 +101,7 @@ for history only; it must not be followed.
 ## TD-008: Supabase PostgreSQL is the sole database (no MongoDB, no synchronization)
 
 - **Date:** 2026-12-21
-- **Status:** **Accepted**
+- **Status:** **Superseded by TD-012 on 2026-12-24. Do not implement. Retained for history only.**
 - **Supersedes:** TD-003 (previous proposal to use MongoDB Atlas as an intermediate reporting database, populated by
   scheduled synchronization from Supabase).
 - **Context:** The data already lives in an existing Supabase PostgreSQL database. The earlier plan copied it into
@@ -169,6 +175,9 @@ for history only; it must not be followed.
 > Powersports, Service, Motorcycle, Auto, Apartment), each `{ _id: slug, name }` with a unique index on `name`, derived
 > from the roster. They are standalone lookups; `dealers` is unchanged (no `managerId` / `categoryId` links). Where the
 > text below says "exactly one collection", read "exactly these three".
+>
+> **Amendment 2026-12-24 (TD-015):** MongoDB may also hold login `users` and `roles` (`admin`, `emp`). Google Ads
+> metrics still stay out of MongoDB.
 
 - **Date:** 2026-12-21 (revised the same day: first three collections from fixtures, then one `dealers` collection)
 - **Status:** **Approved by the owner** (requests: "in db add manager, accounts, accounts budget, not other things";
@@ -196,6 +205,107 @@ for history only; it must not be followed.
 - **Implementation status:** implemented and run 2026-12-21: 112 documents in `wheeler_pacing.dealers`; the Atlas
   credential must still be rotated (it was shared in chat).
 
+## TD-012: Serpulix file feed is the only Google Ads source
+
+- **Date:** 2026-12-24
+- **Status:** **Approved by the owner**
+- **Supersedes:** TD-008 as the Google Ads data-source plan. TD-002 is amended: this project no longer reads an
+  external Supabase database. TD-011 remains: MongoDB Atlas holds only the Master Sheet roster (`dealers`,
+  `managers`, `categories`). TD-015 later adds MongoDB `users` and `roles` for login.
+- **Context:** The earlier plan assumed Google Ads data already lived in a Supabase project "owned outside this
+  project". That database was never connected, and no Supabase client exists in this repository. The Serpulix
+  agreement of 23 Dec 2026 is that the dashboard reads no Serpulix database. Serpulix delivers Wheeler Google Ads
+  data as daily files (`accounts`, `campaigns`, `campaign_day`) plus `manifest.json` in a private folder, downloaded
+  with a read-only access key. Version 1 is a file feed, not an API.
+- **Decision:** The Serpulix file feed is the only Google Ads source. The dashboard never connects to a Serpulix
+  database (prod or staging) and does not use Supabase. Budgets, managers, categories and locations stay on the
+  Master Sheet / Mongo roster. Pacing is computed in the dashboard. The imported feed copy is stored on the server
+  outside the repository (git-ignored files in this round). Feed rows are not stored in MongoDB.
+- **Reason:** Matches the Serpulix/Wheeler data agreement and keeps privileged feed credentials on the server.
+- **Consequences:** Real feed data must not move until login is on every page, the repository is private, real rows
+  are gone from the tree, data is read on the server, and Wheeler agrees in writing. The sample folder (made-up data)
+  may be imported now. Join to the Master Sheet later uses `customer_id` and `campaign_id`.
+- **Implementation status:** sample import on the server is in this round; the Pacing/Overview/Report UI still reads
+  made-up fixtures. Real S3 download waits for Luke's export job and access key.
+
+## TD-013: Named-user login on every page and data route
+
+- **Date:** 2026-12-24
+- **Status:** **Approved by the owner**
+- **Supersedes:** TD-005
+- **Context:** Real client spend cannot be shown on a public site. The Serpulix security requirements (S1, S7) need
+  a login on every page and a way to add or remove a user. Public registration stays out of scope.
+- **Decision:** Every page and every data route requires a named-user login. Sessions use an `httpOnly` cookie.
+  Passwords are stored hashed. Storage location is amended by TD-015: MongoDB `users`, not a git-ignored user file.
+  There is no public registration. Proxy performs an optimistic cookie check; the server Data Access Layer verifies
+  the session on every page and Route Handler.
+- **Relationship to TD-007:** the Pacing layout stays frozen. A separate `/login` page and a small Sign out control
+  are the only chrome additions.
+- **Implementation status:** implemented in this round.
+
+## TD-014: Fixture names and amounts replaced with made-up values
+
+- **Date:** 2026-12-24
+- **Status:** **Approved by the owner**
+- **Context:** The public repository and fixture UI contained real-looking dealer names and screenshot amounts.
+- **Decision:** Tracked fixtures, tests, docs and screenshots use made-up names and amounts. Account/campaign counts
+  and the Pacing layout stay the same. This is a data-content change, not a restyle (TD-007).
+- **Implementation status:** implemented in this round. Git history still holds the old rows, so the repository must
+  be made private.
+
+## TD-015: Named users and roles live in MongoDB
+
+- **Date:** 2026-12-24
+- **Status:** **Approved by the owner** (request: save users in MongoDB; two user types, `admin` and `emp`; create a
+  role collection)
+- **Amends:** TD-011 (MongoDB may also hold login users and roles; Google Ads metrics still stay out). TD-013
+  (passwords are hashed in MongoDB `users`, not a git-ignored JSON file).
+- **Decision:** Database `wheeler_pacing` gains `roles` (`admin`, `emp`) and `users`. Each user has a username, a
+  hashed password and a `roleId` of `admin` or `emp`. Login reads MongoDB. There is still no public registration.
+  Feed rows stay out of MongoDB.
+- **Implementation status:** implemented in this round.
+
+## TD-016: Signed-in Profile page
+
+- **Date:** 2026-12-24
+- **Status:** **Approved by the owner** (request: “i need a profile page”)
+- **Amends:** TD-007 / TD-013 chrome: a Profile link sits next to Sign out. Pacing tables, filters and KPI cards stay
+  frozen.
+- **Decision:** `/profile` requires login and shows the signed-in username and role (`admin` or `emp`). Passwords and
+  hashes are not shown. There is still no public registration. Password change is added by TD-017.
+- **Implementation status:** implemented in this round.
+
+## TD-017: Signed-in users can update their own password
+
+- **Date:** 2026-12-24
+- **Status:** **Approved by the owner** (request: “update password”)
+- **Amends:** TD-016 (Profile is no longer display-only).
+- **Decision:** On `/profile`, the signed-in user enters the current password and a new password twice. The new
+  password is stored hashed in MongoDB `users`. The current password must match. Users cannot change another
+  account’s password from this page.
+- **Implementation status:** implemented in this round.
+
+## TD-018: Admin can add emp manager logins from Profile
+
+- **Date:** 2026-12-24
+- **Status:** **Approved by the owner** (request: “Admin can add the emp manegar in this page”)
+- **Amends:** TD-016 / TD-017 (Profile also has an admin-only add-employee form).
+- **Decision:** On `/profile`, a signed-in admin can add an emp user by entering a manager username and a password
+  twice. The password is stored hashed in MongoDB `users` with `roleId` `emp`. An existing username is rejected.
+  Emp users do not see this form and cannot add users. There is still no public registration. The `managers` roster
+  collection is unchanged.
+- **Implementation status:** implemented in this round.
+
+## TD-019: Profile page layout refresh
+
+- **Date:** 2026-12-24
+- **Status:** **Approved by the owner** (request: “make the design good”, with the Profile screenshot)
+- **Amends:** TD-007 only for `/profile`. Pacing tables, filters and KPI cards stay frozen.
+- **Decision:** `/profile` uses the dashboard card style in a wider layout. Account details and password sit in one
+  card. Admin Add employee sits in a second card, with current emp usernames shown as chips. Emp users still see only
+  their own account card.
+- **Implementation status:** implemented in this round.
+
 ---
 
 ---
@@ -210,19 +320,18 @@ problems. Source of truth: the referenced files.
 | Next.js 16.5.3 with `cacheComponents` and `partialPrefetching` | `next.config.ts` | Newer than common training data — see `AGENTS.md` |
 | Custom CSS, no UI component library | `src/styles/dashboard.css` | Chosen to match the screenshots exactly |
 | `lucide-react` for icons | `package.json` | Only runtime dependency besides Next/React |
-| en-IN number grouping (`$3,97,810`) | `formatters.ts` | Matches the reference screenshots |
+| en-IN number grouping (`$4,12,500`) | `formatters.ts` | Matches the reference screenshots |
 | Pacing colour bands differ from KPI buckets | `configuration.ts` | Inferred from the screenshots |
-| Synthetic fixtures generated by script | `scripts/generate-fixtures.mjs` | Fitted to reference values; not real data |
+| Synthetic fixtures generated by script | `scripts/generate-fixtures.mjs` | Made-up names and amounts (TD-014) |
 | Playwright runs against `next start` on port 3100 | `playwright.config.ts` | Requires a prior build |
 | `exceljs` (dev dependency) reads the workbook | `scripts/import-budget-sheet.mjs` | Only used by the import script (TD-009) |
 
-Zod (validation) and Vitest (unit/integration testing) are part of the intended stack (TD-008) but are **not yet
+Zod (validation) and Vitest (unit/integration testing) were part of the superseded TD-008 stack and are **not
 installed**; Playwright is installed.
 
 ## Proposed / open items (NOT decisions)
 
-- Which Supabase key type each server-side data-access path uses (publishable key + RLS vs. service-role key).
-- Where aggregation runs (SQL / database functions vs. server code) — depends on Phase 2 findings and performance.
-- API shape and caching strategy.
-- Whether Supabase-side indexes or views are needed (would require separate owner approval).
-- Network-level protection of the deployed site.
+- When to switch Pacing / Overview / Report from fixtures to the imported feed copy.
+- Production persistence of the feed store on Vercel (the current git-ignored files are for local/sample use).
+- Wheeler's named-user list for production.
+- Master Sheet `campaign_id` column ownership, required before a later join by ID.

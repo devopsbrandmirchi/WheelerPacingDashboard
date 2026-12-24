@@ -21,8 +21,8 @@ Chromium on Windows with Segoe UI was used for the implementation captures.
 | 3 — By Category, top | `compare.mjs category top 2` | `screenshots/compare-category-top.png` |
 | 4 — By Category, bottom with Total row | `compare.mjs category bottom 3` | `screenshots/compare-category-bottom.png` |
 
-Implementation-only captures for all four tabs at the required desktop sizes are in `docs/screenshots/`:
-`<tab>-1720x900.png`, `-1440x900.png`, `-1600x900.png`, `-1366x768.png` (`pacing`, `category`, `location`, `campaign`).
+The committed captures in `docs/screenshots/` were removed on 2026-12-24 because they showed real dealer names and
+spend (TD-014). Recapture after anonymization if a visual record is needed again.
 
 ## Result by area
 

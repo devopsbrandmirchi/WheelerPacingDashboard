@@ -51,5 +51,9 @@ next-env.d.ts
 /src/modules/budgetSheet/data/
 /docs/project-management/BUDGET_SHEET_IMPORT_REPORT.md
 
+# Session/feed store and Playwright auth state (never commit). Users live in MongoDB.
+/.data/
+/tests/.auth/
+
 # Cursor
 .cursor/

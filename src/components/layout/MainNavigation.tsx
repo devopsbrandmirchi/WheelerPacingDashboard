@@ -9,8 +9,8 @@ type NavSection = "Overview" | "Pacing" | "Report";
 const ROUTES: Record<NavSection, string> = { Overview: "/overview", Pacing: "/pacing", Report: "/report" };
 
 interface MainNavigationProps {
-  /** Which real section is open. Defaults to the Pacing page. */
-  active?: NavSection;
+  /** Which real section is open. Defaults to the Pacing page. `null` means none of the main sections. */
+  active?: NavSection | null;
   /** The Pacing header keeps the Budget Sheet button in this row; the Overview header moves it to a second row. */
   showSheetButton?: boolean;
 }

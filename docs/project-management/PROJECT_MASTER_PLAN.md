@@ -4,10 +4,9 @@
 > [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md) and
 > [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md). Last reviewed: 2026-12-21.
 
-> **Architecture decision of 2026-12-21 (TD-008):** the dashboard reads its data **directly from the existing Supabase
-> PostgreSQL database**, through a server-side data-access layer in Next.js. Supabase is the **only** database.
-> MongoDB Atlas, any Supabase-to-MongoDB transfer and any other intermediate database or synchronization layer are
-> **cancelled** and are not part of this project.
+> **Architecture decision of 2026-12-24 (TD-012):** Google Ads metrics come from the **Serpulix file feed**. The
+> dashboard reads no Serpulix database and does not use Supabase (TD-008 superseded). MongoDB Atlas holds the
+> Master Sheet roster (TD-011) and login users/roles (TD-015). Named-user login is required (TD-013).
 
 ## 1. Product
 
@@ -30,24 +29,17 @@ Legend: **CONFIRMED** = stated by the project owner as a decision; **IMPLEMENTED
 | Frontend | Next.js App Router, React, TypeScript | CONFIRMED | IMPLEMENTED (Next.js 16.5.3, React 19.3.1) |
 | Styling | Tailwind CSS and custom CSS | CONFIRMED | IMPLEMENTED (Tailwind 4 reset + `src/styles/dashboard.css`) |
 | Hosting | Vercel | CONFIRMED | NOT IMPLEMENTED (no deployment, no `vercel.json`) |
-| Database | Existing Supabase PostgreSQL database holding the Google Ads data — the **only** database and the source of truth | CONFIRMED (TD-008) | NOT INTEGRATED (no client, no credentials, no code) |
-| Data access | Supabase JavaScript client, server-side wherever possible | CONFIRMED (TD-008) | NOT IMPLEMENTED |
-| Backend | Next.js Route Handlers and server-side service modules (data-access layer) | CONFIRMED | NOT IMPLEMENTED (no route handlers exist) |
-| Validation | Zod | CONFIRMED (target) | NOT IMPLEMENTED (not installed) |
-| Testing | Vitest and Playwright | CONFIRMED (target) | PARTIAL: Playwright IMPLEMENTED (11 tests); Vitest not installed |
-| Frontend authentication | Not required in the initial version | CONFIRMED | N/A (none implemented) |
-| Database credentials | Service-role/secret key server-side only; publishable/anon key only where appropriate and protected by RLS; nothing sensitive in the client | CONFIRMED | N/A until backend exists |
-| Budget data source | Unknown (master sheet / "Budget Sheet") | TO INVESTIGATE (Phase 2) | Fixture only |
-| Google Ads data structure in Supabase | Unknown | TO INVESTIGATE (Phase 2) | — |
-| RLS policies and access permissions on the relevant tables | Unknown | TO INVESTIGATE (Phase 2/3) | — |
+| Google Ads data | Serpulix daily file feed (`accounts`, `campaigns`, `campaign_day` + manifest) | CONFIRMED (TD-012) | Sample import on the server; UI still on fixtures |
+| Roster / budgets | Master Sheet, stored as MongoDB `dealers` / `managers` / `categories` | CONFIRMED (TD-011) | Seeded; UI not switched to Mongo |
+| Login users | MongoDB `users` and `roles` (`admin`, `emp`) | CONFIRMED (TD-015) | Implemented |
+| Data access | Server-side feed import and later join; no Serpulix DB; no Supabase | CONFIRMED (TD-012) | Sample importer implemented |
+| Backend | Next.js Route Handlers and server-side service modules | CONFIRMED | Login and feed-import route in this round |
+| Frontend authentication | Named-user login on every page; no public registration | CONFIRMED (TD-013) | Implemented in this round; Profile password update is TD-017; admin add-employee is TD-018; Profile layout is TD-019 |
+| Feed credentials | Read-only access key in server env only | CONFIRMED (TD-006, TD-012) | Names reserved; real key not issued yet |
+| Budget data source | Master Sheet | CONFIRMED | Roster in Mongo; fixtures still drive Pacing UI |
 
-Data flow (target, not yet built): **Supabase PostgreSQL → Next.js server-side data-access layer → Next.js
-APIs / server components → Dashboard frontend.** The browser never connects to the database with privileged
-credentials.
-
-Nothing in the "TO INVESTIGATE" rows may be treated as decided. Table names, column names, query designs and API
-contracts are deliberately **not** recorded anywhere in this repository yet. No intermediate database, replica or
-synchronization layer is planned.
+Data flow (target): **Serpulix files → server import → git-ignored store → join with Master Sheet → dashboard.**
+The browser never holds the feed access key.
 
 ## 3. Main navigation
 
@@ -86,15 +78,14 @@ explicit approval from the project owner. Backend integration must preserve the 
 
 ## 6. Scope boundaries
 
-In scope for the overall project: the modules listed in §3, a server-side Supabase data-access layer, backend APIs
-(Next.js Route Handlers / server components) that serve the dashboard directly from Supabase, tests and a Vercel
-deployment.
+In scope for the overall project: the modules listed in §3, server-side feed import, Master Sheet join, login, tests
+and a Vercel deployment.
 
-Out of scope until explicitly approved: user accounts / login / registration, writing back to Google Ads or Supabase,
-multi-tenant features, redesign of the approved UI.
+Out of scope until explicitly approved: public registration, writing back to Google Ads, multi-tenant features,
+redesign of the approved UI, real feed data before the security gates.
 
-Out of scope permanently (TD-008): MongoDB Atlas or any other intermediate/reporting database, copying or
-synchronizing Supabase data into another store, and any scheduled data-transfer job. Supabase is the source of truth.
+Out of scope permanently (TD-012): connecting to any Serpulix database, and using Supabase as this dashboard's Google
+Ads source. MongoDB holds the roster plus login users and roles (TD-011, TD-015). Google Ads metrics stay out of MongoDB.
 
 ## 7. Delivery plan
 

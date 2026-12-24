@@ -6,7 +6,21 @@ Format: `YYYY-MM-DD — [category] description (evidence)`.
 
 Categories: `phase` · `feature` · `architecture` · `database` · `security` · `fix` · `test` · `docs`.
 
+## 2026-12-24
+
+- **database** — TD-015: MongoDB `roles` (`admin`, `emp`) and `users` (hashed password + `roleId`). Login reads MongoDB. `npm run seed:auth` creates the collections; `npm run auth:user` adds or removes a user.
+- **architecture** — Serpulix file feed is the Google Ads source (TD-012). Supabase discovery is dropped. MongoDB holds the roster (TD-011) and, after TD-015, login users and roles.
+- **security** — Named-user login on every page and `/api/*` (TD-013, TD-015): `/login`, hashed passwords in MongoDB `users`, `httpOnly` session cookie, `src/proxy.ts`, `verifySession()`. Unauthenticated pages redirect to `/login`; unauthenticated API calls return 401. Responses use `Cache-Control: private, no-store`.
+- **security** — Fixture dealer names and screenshot-facing fixture names replaced with made-up values (TD-014). Committed screenshots that showed the old rows were removed from the working tree. Git history still holds the old names.
+- **feature** — Sample feed import (`npm run import:feed`) with checksum and row-count checks, atomic store swap, git-ignored `.data/feed/`. UI still reads fixtures.
+- **feature** — Signed-in Profile page at `/profile` (TD-016): username and role, Profile link in the header. Passwords are not shown.
+- **feature** — Profile password update (TD-017): current password required; new password stored hashed.
+- **feature** — Admin can add an emp manager login from `/profile` (TD-018). Emp users cannot.
+- **feature** — Profile page layout refresh (TD-019): wider card layout, role badge, emp usernames as chips. Pacing UI unchanged.
+- **test** — Playwright logs in first against MongoDB. Unauthenticated route, 401, sample import and S1–S4 checks added. Profile route, password update and admin add-employee covered.
+
 ## 2026-12-22
+
 
 - **feature** — **Report page (No-Budget Report tab) built to the reference screenshots (fixture-driven).** New route
   `/report`: Overview-style header with Report selected (additive `report` header variant), six-tab Report

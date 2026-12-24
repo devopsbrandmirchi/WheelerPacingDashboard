@@ -1,16 +1,24 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { OverviewDashboard } from "@/components/overview/OverviewDashboard";
 import { loadBudgetSnapshot } from "@/modules/budgetSheet/snapshot";
+import { verifySession } from "@/server/auth/dal";
 
 export const metadata: Metadata = {
   title: "Overview - Wheeler Search Pacing Dashboard",
   description: "Overview of accounts, budgets and pacing for the Wheeler Search Pacing Dashboard (fixture data).",
 };
 
-/**
- * Overview page. The Overview tab renders the local reference fixture; only the Manager Rollup tab needs the snapshot,
- * which is read at build time from the git-ignored file written by `npm run import:budget` (null when absent).
- */
-export default function OverviewPage() {
+async function OverviewView() {
+  await verifySession();
   return <OverviewDashboard snapshot={loadBudgetSnapshot()} />;
+}
+
+/** Overview page. Snapshot is read at request time after login; it is never prerendered into a public build. */
+export default function OverviewPage() {
+  return (
+    <Suspense fallback={null}>
+      <OverviewView />
+    </Suspense>
+  );
 }

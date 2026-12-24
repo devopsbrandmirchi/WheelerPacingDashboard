@@ -11,6 +11,9 @@
     "test": "playwright test",
     "fixtures": "node scripts/generate-fixtures.mjs",
     "import:budget": "node scripts/import-budget-sheet.mjs",
+    "import:feed": "node scripts/import-feed.mjs",
+    "auth:user": "node scripts/auth-user.mjs",
+    "seed:auth": "node scripts/seed-auth.mjs",
     "seed:mongodb": "node scripts/seed-mongodb.mjs"
   },
   "dependencies": {

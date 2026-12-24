@@ -34,7 +34,7 @@ behave identically. The state is per page (it is not persisted across route navi
 from components: 8 inactive accounts, 0 access errors, 104 active accounts with a budget, current spend $2,35,668,
 compare spend $3,80,945, pacing snapshot 57 / 40 / 7, 7 account categories and 25 manager × category cells.
 `calculations.ts` derives everything else (category cards, manager cards, matrix, totals) so the numbers reconcile by
-construction: 104 active accounts, $3,97,810 total budget, 112 accounts in total.
+construction: 104 active accounts, $4,12,500 total budget, 112 accounts in total.
 `configuration.ts` defines the Overview "today" (2026-12-22) and baseline periods (Dec 1–21 vs Nov 1–30).
 The "Estimated data" note lists synthetic Pacing-fixture account names, **not** the real dealer names visible in the
 screenshot (public repository).

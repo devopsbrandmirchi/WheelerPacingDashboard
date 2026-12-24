@@ -1,71 +1,83 @@
 # Data Dictionary
 
-Last updated: 2026-12-21. **Status: template + known requirements only.** The only database is the existing Supabase
-PostgreSQL database (TD-008). No Supabase table or column names are recorded here because none have been investigated
-yet; they are filled in during Phase 2 (read-only discovery). **Do not invent names, fields or relationships; mark
-anything not yet verified as `UNKNOWN` / `UNRESOLVED` until Phase 2 verifies it.**
+Last updated: 2026-12-24. **Status: feed field mapping for the Serpulix file feed (TD-012).** Supabase is not used.
+Safe sample values only. Never record credentials.
 
 Never record credentials, tokens or connection strings here. Use only safe, non-sensitive example values.
 
 ---
 
-## 1. How to document a Supabase table
+## 1. Feed data sets (Serpulix file feed, schema version 1)
 
-Copy this block once per Supabase table during Phase 2.
+Source of truth for Google Ads metrics: the Serpulix file feed. Sample values below are made up.
 
-```
-### Supabase: <schema.table name>
+### `accounts` — unique by `customer_id`
 
-- Purpose:
-- Primary / unique key:
-- Relationships (FK → table.column):
-- RLS enabled / policies summary (inspection only):
-- Row count / date coverage / last refreshed (as of <date>):
-- Dashboard usage (which tab / metric):
+| Column | Meaning | Example (safe) | Dashboard use |
+| --- | --- | --- | --- |
+| `customer_id` | Google Ads customer ID, 10 digits | `9000000001` | Join key |
+| `account_name` | Account name in Google Ads | `Sample Dealer 01 Ads` | Display |
+| `client_name` | Serpulix client name; two clients joined with ` \| ` | `Sample Dealer 01` | Display |
+| `currency_code` | ISO 4217 | `USD` | Spend formatting |
+| `time_zone` | IANA name | `America/Chicago` | Day grain |
+| `data_through` | Last clean day | `2026-01-15` | Freshness |
+| `last_read_at` | Time of that read, UTC | `2026-01-16T10:11:00Z` | Freshness |
 
-| Column | Data type | Nullable | Key | Example (safe) | Dashboard field it feeds | Transformation / derivation rules | Status (verified / UNRESOLVED) |
-| ------ | --------- | -------- | --- | -------------- | -------------------------------- | --------------------------------- | ------------------------------ |
-```
+### `campaigns` — unique by `customer_id` + `campaign_id`
 
-Supabase tables inventoried so far: **none**.
+Current campaign state. A day row may name a campaign that is no longer in this file; keep its spend.
+
+### `campaign_day` — unique by `date` + `customer_id` + `campaign_id`
+
+Daily `cost`, `clicks`, `impressions`, `conversions`, `conversions_value`. Newest day is yesterday. The files hold no
+Master Sheet budget.
+
+Budgets, managers, categories and locations come from the Master Sheet / Mongo roster, joined later by
+`customer_id` and `campaign_id`.
+
+### MongoDB login collections (TD-015)
+
+| Collection | Fields | Notes |
+| --- | --- | --- |
+| `roles` | `_id`, `name` | Exactly `admin` and `emp` |
+| `users` | `_id`, `username`, `passwordHash`, `roleId` | `roleId` is `admin` or `emp`. Password is stored hashed. A signed-in user can replace their own hash from `/profile`. An admin can add an `emp` user from `/profile`. |
 
 ---
 
 ## 2. Known requirements (what the dashboard needs)
 
 Derived from the implemented front-end domain model (`src/modules/pacing/types.ts`, `calculations.ts`). The "Source"
-column is `UNKNOWN` (unresolved) until Phase 2 identifies it. **Phase 2 acceptance requires each row to have a
-Supabase source or a documented gap.**
+"Source" column maps to the feed, the Master Sheet, or a documented gap.
 
 ### 2.1 Entities and dimensions
 
-| Dashboard field | Meaning | Type in current fixtures | Used by | Source (Supabase) |
+| Dashboard field | Meaning | Type in current fixtures | Used by | Source |
 | --- | --- | --- | --- | --- |
-| Account id / name | Google Ads account (dealer) | string | all tabs; account links | UNKNOWN |
-| Manager | Person managing the account | string (5 distinct in fixtures) | filter, Pacing table | UNKNOWN |
-| Account category | Grouping of accounts | string (5 distinct) | filter | UNKNOWN |
-| Account status | active / paused / removed | enum | KPI "Accounts (Active + Paused)" excludes removed | UNKNOWN |
-| Location | Geographic grouping (state-like value) | string (12 distinct) | filter, By Location | UNKNOWN — account-level and/or campaign-level? |
-| Campaign id / name | Google Ads campaign | string | By Campaign, campaign filter | UNKNOWN |
-| Campaign category | e.g. Make/Manufacturer, Dealer/Generic, Type New, Shopping, PMax… | string (18 distinct) | filter, By Category | UNKNOWN — derived from campaign name or stored? |
-| Campaign type | Search / PMax / Shopping / Local-Smart / Demand Gen (shown in header subtitle) | — | informational | UNKNOWN |
+| Account id / name | Google Ads account (dealer) | string | all tabs; account links | Feed `customer_id` / `account_name`; Master Sheet for dealer split |
+| Manager | Person managing the account | string (5 distinct in fixtures) | filter, Pacing table | Master Sheet |
+| Account category | Grouping of accounts | string (5 distinct) | filter | Master Sheet |
+| Account status | active / paused / removed | enum | KPI "Accounts (Active + Paused)" excludes removed | Master Sheet / feed campaign status |
+| Location | Geographic grouping (state-like value) | string (12 distinct) | filter, By Location | Master Sheet |
+| Campaign id / name | Google Ads campaign | string | By Campaign, campaign filter | Feed `campaign_id` / `campaign_name` |
+| Campaign category | e.g. Make/Manufacturer, Dealer/Generic, Type New, Shopping, PMax… | string (18 distinct) | filter, By Category | Master Sheet |
+| Campaign type | Search / PMax / Shopping / Local-Smart / Demand Gen (shown in header subtitle) | — | informational | Feed `channel_type` |
 
 ### 2.2 Budget data
 
 | Dashboard field | Meaning | Notes | Source |
 | --- | --- | --- | --- |
-| Account monthly budget | Monthly budget per account from the "master sheet" | `null` = no budget on file ("No budget on file" badge) | UNKNOWN (budget master data source is an open Phase 2 question) |
-| Campaign budget ("Amount") | Monthly budget per campaign from the sheet | `null` = none on file | UNKNOWN |
+| Account monthly budget | Monthly budget per account from the "master sheet" | `null` = no budget on file ("No budget on file" badge) | Master Sheet |
+| Campaign budget ("Amount") | Monthly budget per campaign from the sheet | `null` = none on file | Master Sheet |
 
 ### 2.3 Daily metrics (per campaign per day, needed for any date range and for the compare period)
 
 | Dashboard field | Meaning | Source |
 | --- | --- | --- |
-| Spend | Cost; the UI displays it with a `$` prefix, the source currency is UNKNOWN | UNKNOWN |
-| Clicks | | UNKNOWN |
-| Impressions | | UNKNOWN |
-| Conversions | May be fractional (e.g. `3,001.7`) | UNKNOWN |
-| Last-day spend / clicks | Values for "yesterday" (the last finalized day) | UNKNOWN (derivable from daily rows) |
+| Spend | Cost; the UI displays it with a `$` prefix | Feed `campaign_day.cost` |
+| Clicks | | Feed `campaign_day.clicks` |
+| Impressions | | Feed `campaign_day.impressions` |
+| Conversions | May be fractional | Feed `campaign_day.conversions` |
+| Last-day spend / clicks | Values for "yesterday" (the last finalized day) | Derived from `campaign_day` |
 
 Phase 1 fixtures hold only **aggregated** per-campaign totals for two fixed periods (Dec 1–19 2026 and Nov 1–30 2026).
 Real data must be daily so any range can be computed; Phase 2 must confirm daily grain, history depth, currency,

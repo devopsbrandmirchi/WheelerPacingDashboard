@@ -1,6 +1,6 @@
 # Developer Handover
 
-Last updated: 2026-12-21. Written so that a new developer or AI coding agent can continue the project **without access
+Last updated: 2026-12-24. Written so that a new developer or AI coding agent can continue the project **without access
 to any previous Cursor or ChatGPT conversation**. If this file disagrees with the repository, the repository wins —
 fix this file.
 
@@ -11,24 +11,22 @@ fix this file.
 
 All of those files are in this directory (`docs/project-management/`).
 
-> **Do not assume MongoDB is part of this project.** Since 2026-12-21 (TD-008) the existing **Supabase PostgreSQL**
-> database is the **only** database. MongoDB Atlas, Supabase-to-MongoDB data transfer and scheduled synchronization were
-> proposed earlier and **cancelled**; do not create, connect to or design any intermediate database.
+> **Do not connect to a Serpulix database or to Supabase.** Since 2026-12-24 (TD-012) Google Ads metrics come from
+> the Serpulix file feed. MongoDB Atlas holds the Master Sheet roster (TD-011) and login users/roles (TD-015).
 
 ## 1. Project overview
 
 Wheeler Search Pacing Dashboard: a reporting dashboard for Google Ads spend vs budget ("pacing") by account, campaign
-category, location and campaign. Target stack is Next.js (server-side data-access layer, Route Handlers) reading
-directly from the existing Supabase PostgreSQL database (sole database), hosted on Vercel; see
-[PROJECT_MASTER_PLAN.md](PROJECT_MASTER_PLAN.md).
+category, location and campaign. Target stack is Next.js with a server-side feed import, Master Sheet roster, named-user
+login, hosted on Vercel; see [PROJECT_MASTER_PLAN.md](PROJECT_MASTER_PLAN.md).
 
 ## 2. Current implementation status
 
 - **Phase 1 (Pacing UI with fixture data): completed, conditionally accepted.** Verified on 2026-12-20: type-check,
   lint, production build and 11 Playwright tests pass.
-- **Phase 2 (Supabase discovery): not started — this is the next phase.**
-- There is **no** backend, no Route Handlers, no Supabase code, no environment variables, no deployment.
-  Everything the UI shows comes from two bundled JSON files.
+- **Phase 2 (security gates and sample feed import): in progress.**
+- The UI still reads made-up fixtures. Login, a Profile page with password update, admin add-employee and a refreshed
+  Profile layout, and a sample feed importer are added in this round. No real feed data.
 - Git: branch `main`; the Phase 1 application and the documentation are committed (see `git log`).
 
 ## 3. Technology stack (from `package.json`)
@@ -53,9 +51,9 @@ docs/
   DESIGN_SPECIFICATION.md       frozen visual system and inferences
   COMPONENT_ARCHITECTURE.md     front-end modules, components, data flow
   VISUAL_ACCEPTANCE_REPORT.md   comparison with reference screenshots, known differences
-  screenshots/                  implementation captures (4 tabs × 4 viewports) + reference-vs-implementation stacks
+  screenshots/                  removed 2026-12-24 (captures showed former fixture rows)
   project-management/           this documentation set
-src/app/                        layout.tsx, globals.css, pacing/page.tsx  (`/` → `/pacing` redirect is in next.config.ts)
+src/app/                        layout.tsx, login/, profile/, pacing/, overview/, report/  (`/` → `/pacing` redirect is in next.config.ts)
 src/components/                 layout/, filters/, dashboard/, tables/
 src/modules/pacing/             types, configuration, dates, calculations, aggregation, filtering, formatters,
                                 usePacingDashboard.ts, fixtures/
@@ -78,7 +76,10 @@ see §9.)
 ## 6. Run locally
 
 ```bash
-npm run dev        # http://localhost:3000  → redirects to /pacing
+# First set SESSION_SECRET and MONGODB_URI in .env.local, create roles, then add a user:
+#   npm run seed:auth
+#   npm run auth:user -- add <username> <password> <admin|emp>
+npm run dev        # http://localhost:3000  → /pacing redirects to /login until you sign in
 ```
 
 Known dev quirk (Windows, Turbopack): the dev server occasionally serves stale CSS after edits or fails with a file
@@ -102,7 +103,7 @@ npm start             # serves the build on :3000 (use -p to change)
 
 ```bash
 npm run build
-npm test              # = playwright test; starts `npm run start -p 3100` automatically (reuses a running one)
+npm test              # = playwright test; starts `npx next start -p 3100`; logs in a test user first
 ```
 
 Environment switches (names only):
@@ -127,44 +128,35 @@ captures (`refIndex = -`) work.
 
 - The Pacing interface is **frozen** (TD-007). Reference screenshots + `docs/DESIGN_SPECIFICATION.md` are authoritative.
 - Do not restyle, re-lay-out or "modernise" it; do not introduce a UI component library.
+- `/profile` layout refresh is the owner-approved exception (TD-019). It does not change Pacing.
 - KPI cards exist only on the Pacing tab; the other three tabs go strip → paragraph → table.
 - Table header is not sticky; the table card has an internal scroll (`max-height: calc(100vh - 244px)`).
 - Numbers use en-IN grouping; campaign counts are plain integers.
 - Pacing colour bands and KPI buckets are intentionally different (see `configuration.ts`).
 - Any visual change needs owner approval, a TECHNICAL_DECISIONS entry and a CHANGELOG entry.
 
-## 11. Database architecture
+## 11. Data architecture
 
-Target (all **PROPOSED**/not built): Supabase PostgreSQL = the only database and source of truth → Next.js server-side
-data-access layer → Next.js Route Handlers / server components → UI. The Supabase schema is unknown until Phase 2. The
-browser must never hold privileged credentials; the service-role/secret key stays server-side only; the
-publishable/anon key is used only where appropriate and protected by correct RLS. See
-[ARCHITECTURE.md](ARCHITECTURE.md), [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (TD-008) and
+Google Ads metrics: Serpulix file feed → server import → git-ignored store (TD-012). Budgets and roster: Master Sheet /
+MongoDB (TD-011). Login users and roles live in MongoDB `users` and `roles` (TD-015). Signed-in users can open
+`/profile` and update their own password (TD-016, TD-017). An admin can add an emp manager login from `/profile`
+(TD-018). The Profile page layout was refreshed (TD-019). Pacing UI stays frozen. The UI still reads made-up fixtures
+until a later wiring round. Login is required (TD-013). See
+[ARCHITECTURE.md](ARCHITECTURE.md), [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) and
 [DATA_DICTIONARY.md](DATA_DICTIONARY.md).
 
 ## 12. Current development phase
 
-**Phase 2 – Supabase Database Discovery and Data Audit (NOT STARTED — next phase).** Phase 1 is complete
-(conditionally accepted). The roadmap has six phases (see IMPLEMENTATION_ROADMAP.md).
+**Phase 2 – security gates and sample feed import.** Phase 1 is complete (conditionally accepted). The roadmap has
+six phases (see IMPLEMENTATION_ROADMAP.md).
 
 ## 13. Immediate next task
 
-Begin Phase 2, strictly **read-only** (see IMPLEMENTATION_ROADMAP.md for the deliverables and acceptance criteria):
-
-1. Ask the owner for read-only access to the existing Supabase database (and confirm how credentials are to be held
-   locally — never in the repo).
-2. Inventory tables, columns, types, primary/foreign keys, unique constraints, relationships.
-3. Locate the Google Ads daily metrics, the account/manager/campaign/category/location mappings and the budget master
-   data.
-4. Check history coverage, date/timezone/currency conventions, duplicates and data quality.
-5. Inspect (read-only) RLS policies and access permissions on the relevant tables.
-6. Record findings in `DATA_DICTIONARY.md` and a new Phase 2 audit report; map every metric in DATA_DICTIONARY §2 to a
-   Supabase source or a documented gap; document missing/ambiguous data.
-7. Update PROJECT_STATUS.md, then CHANGELOG.md when Phase 2 is accepted.
-
-Do **not** modify the Supabase database (no schema, data, index or RLS changes), do **not** introduce MongoDB or any
-other intermediate database or synchronization, and do **not** begin Phase 3 design or Phase 4 integration before
-Phase 2 is accepted.
+1. Keep fixtures made-up; do not commit real feed rows or Luke's confidential notes.
+2. Keep login on every page.
+3. Import the sample feed with `npm run import:feed` (`SERPULIX_FEED_DIR`).
+4. Do not load real feed data until the repository is private and Wheeler agrees in writing.
+5. Later: join the feed to the Master Sheet by `customer_id` and `campaign_id` and switch the UI off fixtures.
 
 Housekeeping the owner may want first: store the original reference screenshots in the repository (see
 PROJECT_STATUS "Decisions awaiting approval"). (A git remote on GitHub is now configured as `origin`.)

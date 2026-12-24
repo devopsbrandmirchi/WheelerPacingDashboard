@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PacingDashboard } from "@/components/dashboard/PacingDashboard";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { ACCOUNTS, ACCOUNTS_BY_ID } from "@/modules/pacing/fixtures";
+import { verifySession } from "@/server/auth/dal";
 
 /** Prerender one inner page per account. */
 export function generateStaticParams() {
@@ -11,12 +12,14 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/pacing/[accountId]">): Promise<Metadata> {
+  await verifySession();
   const { accountId } = await params;
   return { title: `${ACCOUNTS_BY_ID.get(accountId)?.name ?? "Account"} - Pacing - Wheeler Search Pacing Dashboard` };
 }
 
 /** Reads the URL param inside its own Suspense boundary so the shared App Shell does not depend on a single account. */
 async function AccountView({ params }: { params: Promise<{ accountId: string }> }) {
+  await verifySession();
   const { accountId } = await params;
   if (!ACCOUNTS_BY_ID.has(accountId)) notFound();
   return <PacingDashboard accountId={accountId} />;

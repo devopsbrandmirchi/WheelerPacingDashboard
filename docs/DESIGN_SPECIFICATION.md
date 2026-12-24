@@ -11,7 +11,7 @@ as such). All of it lives in `src/styles/dashboard.css` (custom CSS, no UI libra
 - Reference screenshots 1–2 show the Pacing tab (top, and page-scrolled with the account table), 3–4 show By Category
   (top, and bottom with the Total row). By Location / By Campaign were not supplied; they reuse the same system.
 - Fonts: Segoe UI (system) for text, a monospace for the section labels and date inputs. Numbers use
-  `Intl.NumberFormat("en-IN")` grouping (`$3,97,810`, `1,30,713`).
+  `Intl.NumberFormat("en-IN")` grouping (`$4,12,500`, `3,10,000`).
 
 ## Colour and type tokens
 
@@ -69,7 +69,7 @@ Column widths (CSS px): Pacing 205/81/108/105/83/138/116/97/81/97/111/88/110/89;
 - 125 % scaling and a 1536 px viewport (derived from text widths).
 - Four hidden categories (Shopping, PMax, Demand Gen, Local/Smart) and a “VLA” row complete the 18-category list; their
   values are chosen so the visible rows and the Total row reconcile with the reference.
-- 104 accounts shown among 112 (class counts 45 / 50 / 9 for the pacing KPIs), budget sum 3,97,810, spend 2,09,281.
+- 104 accounts shown among 112 (fixture KPI buckets 48 / 50 / 6), budget sum 4,12,500, spend 2,09,281. Made-up fixture values (TD-014).
 - Period scaling for custom date ranges: current = days/19, compare = days/30 (placeholder until a real backend exists).
 - By Location / By Campaign layouts follow the By Category layout.
 - Native `<input type="date">` is used for the date fields; the separator glyph depends on the browser locale.

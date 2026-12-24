@@ -1,140 +1,136 @@
 # Project Status
 
-**Last updated:** 2026-12-21 (Overview page added from the Excel workbook — TD-009; earlier the same day: architecture decision Supabase only, MongoDB removed)
+**Last updated:** 2026-12-24 (Profile layout refresh)
 **Update this file at the end of every development session and whenever a phase starts, finishes or changes status.**
 
-## Architecture decision (2026-12-21, TD-008)
+## Architecture decision (2026-12-24, TD-012 / TD-015)
 
-The dashboard will read directly from the existing **Supabase PostgreSQL** database through a server-side Next.js
-data-access layer. **Supabase is the only database.** The earlier proposal to transfer data into MongoDB Atlas (with
-scheduled synchronization) is **cancelled**; no MongoDB setup, data transfer or synchronization is pending. The roadmap
-has been reduced from seven to six phases accordingly. Nothing about this decision is implemented yet.
+Google Ads metrics come from the **Serpulix file feed**. The dashboard does not read a Serpulix database and does not
+use Supabase (TD-008 superseded). MongoDB Atlas holds the Master Sheet roster (TD-011) and login users/roles (TD-015).
+Named-user login is required (TD-013). Fixtures use made-up names (TD-014). Signed-in users have a Profile page (TD-016)
+and can update their own password there (TD-017). An admin can add emp manager logins from Profile (TD-018). The
+Profile page layout was refreshed (TD-019). Pacing UI stays frozen.
 
 ## Summary
 
 | Item | Value |
 | --- | --- |
-| Current phase | **Phase 2 – Supabase Database Discovery and Data Audit** |
-| Phase 2 status | **NOT STARTED** (it is the next phase; no discovery work has begun) |
+| Current phase | **Phase 2 – Security gates and sample feed import** |
+| Phase 2 status | **IN PROGRESS** — this round's code is implemented and verified; owner actions below still block real feed data |
 | Last completed phase | **Phase 1 – Pacing Dashboard UI: COMPLETED – CONDITIONALLY ACCEPTED** |
-| Current development task | None in progress. 2026-12-21: delivered the read-only **Overview** page (`/overview`, from the Excel workbook, TD-009) — an owner-approved addition outside the Phase 1 Pacing UI; it does not start Phase 2 and uses no Supabase. |
-| Next task | Start Phase 2 (see [DEVELOPER_HANDOVER.md](DEVELOPER_HANDOVER.md) §13), after the owner provides read-only Supabase access |
+| Current development task | Login users live in MongoDB. Sample import is on the server. Pacing / Overview / Report still read made-up fixtures. |
+| Next task | Owner: make the GitHub repo private, rotate the Atlas password, send Luke the remaining answers and Ads ID list. Later: Master Sheet join and switch the UI off fixtures. |
+
+## This round (implemented 2026-12-24)
+
+- TD-012 / TD-013 / TD-014 / TD-015 / TD-016 / TD-017 / TD-018 / TD-019 recorded. Project-management docs updated.
+- Fixtures, report/overview fixtures, tests and docs use made-up names. Working-tree search for the former dealer names found **0** hits. Git history still contains the old rows.
+- Named-user login: `/login`, MongoDB `users` (hashed password + `roleId` `admin` or `emp`), `roles` (`admin`, `emp`), session cookie, `src/proxy.ts`, `verifySession()` on pages, Sign out on the header. Overview snapshot is read at request time after login.
+- `npm run seed:auth` creates `roles` and `users`. `npm run auth:user -- add <username> <password> <admin|emp>` saves a user. No default password is created.
+- The nine roster managers were added to MongoDB `users` as `emp` accounts. Usernames match the manager names. Passwords are stored hashed. The `managers` roster collection was left in place.
+- Admin login user `admin@admin.com` was added to MongoDB `users` with `roleId` `admin`. Password is stored hashed.
+- Profile page at `/profile` shows the signed-in username and role. The header has a Profile link next to Sign out. Passwords are not shown.
+- On `/profile`, the signed-in user can update their own password. The current password is required, the new password is entered twice, and the new value is stored hashed.
+- On `/profile`, a signed-in admin can add an emp manager login. The new password is stored hashed. Emp users do not see this form.
+- `/profile` uses a wider card layout: account and password in one card, admin Add employee in a second card, emp usernames as chips (TD-019).
+- Sample feed import: `src/server/feed/`, `npm run import:feed`, store `.data/feed/` (git-ignored). Sample counts: 12 accounts, 75 campaigns, 1,608 + 766 campaign-day rows. UI is not wired to the store.
+- Screenshots that showed the old rows were removed from the working tree.
 
 ## Completed deliverables (verified against the repository, 2026-12-20)
 
 - Phase 1 application: four Pacing sub-tabs, shared filters, date controls, KPI cards, tables, fixtures.
 - Phase 1 documentation: `docs/DESIGN_SPECIFICATION.md`, `docs/COMPONENT_ARCHITECTURE.md`,
-  `docs/VISUAL_ACCEPTANCE_REPORT.md`, `docs/screenshots/`.
+  `docs/VISUAL_ACCEPTANCE_REPORT.md`. Screenshot captures that showed real-looking rows were removed in this round.
 - Project-management documentation set (this directory).
 
 ## Report page — No-Budget Report (implemented 2026-12-22)
 
 - `/report` was built to four owner-supplied reference screenshots of the No-Budget Report tab, with **fixture data**
-  (no Supabase, no MongoDB) and the **shared filter area**. The other five Report tabs are placeholders; Issues & Flags
-  is unchanged. The main-navigation Report button now navigates. Pacing and Overview were not altered. Details,
-  fixtures (some groups are synthetic), tests, visual-diff results and the honest list of remaining differences:
-  [../REPORT_PAGE.md](../REPORT_PAGE.md). Not pixel-identical.
-- Verified 2026-12-22 on this working tree (branch `abmirchi-dev`, uncommitted): `npm run typecheck` PASS, `npm run lint`
-  PASS, `npm run build` PASS, `npx playwright test` (with `CHROME_PATH`) 54 passed / 19 skipped / 0 failed.
+  and the **shared filter area**. Details: [../REPORT_PAGE.md](../REPORT_PAGE.md).
 
 ## Overview page — reference rebuild (implemented 2026-12-22)
 
-- `/overview` was rebuilt to match three owner-supplied reference screenshots (7 KPI cards, pacing snapshot, 7 category
-  cards, 8 manager cards, manager × category matrix) using **fixture data** (no Supabase, no MongoDB) and the **shared
-  filter area** (`SharedFilterArea`, now also used by Pacing). Manager Rollup is kept; the Accounts tab was removed from
-  the sub-navigation. Details, fixtures, tests, visual-diff results and the honest list of remaining differences:
-  [../OVERVIEW_PAGE.md](../OVERVIEW_PAGE.md). Not pixel-identical.
-- Verified 2026-12-22 on this working tree (branch `abmirchi-dev`, uncommitted): `npm run typecheck` PASS, `npm run lint`
-  PASS, `npm run build` PASS, `npx playwright test` (with `CHROME_PATH`) 41 passed / 19 skipped / 0 failed. The skipped
-  tests need the git-ignored budget snapshot (not present on this machine), so the adapted snapshot tests were not run.
-- Conflict to resolve: the TD-009/TD-011 work (real-data Overview from the workbook, MongoDB `dealers`) is at odds with
-  TD-008 (Supabase only); the rebuilt Overview does not use either.
+- `/overview` was rebuilt to the reference screenshots using **fixture data** and the shared filter area.
+  Details: [../OVERVIEW_PAGE.md](../OVERVIEW_PAGE.md).
 
 ## Pacing account inner page (implemented 2026-12-21, TD-010)
 
-- Clicking an account name on the Pacing tab opens `/pacing/[accountId]` (the Pacing views scoped to that account, By Campaign first). Owner-approved narrow exception to TD-007; the existing 11 Pacing tests are unchanged, 1 test added.
+- Clicking an account name on the Pacing tab opens `/pacing/[accountId]`.
 
 ## Overview page (implemented 2026-12-21, TD-009)
 
-- Route `/overview`, opened from the main "Overview" button (the "Budget Sheet" button is unchanged and inert) (Overview, Manager Rollup, Accounts; each account name opens its own inner page `/overview/[dealerId]` with the campaign allocation; each manager name opens `/overview/managers/[manager]`), read-only, current theme.
-- Data: `npm run import:budget -- "<path to xlsx>"` writes a git-ignored JSON snapshot + import report (real dealer data,
-  public repo). Without the snapshot the page shows a "no snapshot" message and the Overview data tests skip.
-- Verified 2026-12-21 on this working tree: `npx tsc --noEmit` PASS, `npm run lint` PASS, `npm run build` PASS
-  (`/overview`, `/pacing`, `/_not-found`; `/` redirects), `npx playwright test` PASS — 47 passed (12 Pacing + 15 Overview + 16 filter audit + 4 sorting audit,
-  with `CHROME_PATH` pointing at Chrome and `npx next start -p 3100` running).
-- Open: how the snapshot reaches a Vercel build (Phase 6) or whether Supabase replaces it (Phase 4); import warnings
-  (e.g. category "Generic", dealers whose % ≠ 100%) are for the owner to fix in the workbook.
+- Route `/overview` and inner pages. Local git-ignored budget snapshot still holds real workbook rows; those pages now require login and are not prerendered into the production build.
 
-## MongoDB: `dealers`, `managers`, `categories` collections (TD-011, 2026-12-21)
+## MongoDB: roster plus login users/roles (TD-011, TD-015)
 
-- Lookup collections added on request: `managers` (9) and `categories` (7 account categories), `{ _id, name }`, derived from the roster; `dealers` unchanged.
+- Roster collections: `dealers`, `managers`, `categories`. UI unchanged.
+- Login collections: `roles` (`admin`, `emp`) and `users` (username, hashed password, `roleId`).
+- **Pending (owner):** rotate the Atlas database user's password (it was shared in chat) and update `MONGODB_URI` in `.env.local`. Add the real named users with `npm run auth:user`.
 
-- Owner-approved scoped partial reversal of TD-008: MongoDB Atlas (`wheeler_pacing`) holds only `dealers` (112 documents:
-  dealerName, manager, category, googleAdsId, accountPresentIn, ga4PropertyId, homePageLink, budget, accountStatus) from
-  the Budget Sheet roster. The Atlas sample database `sample_mflix` was dropped. Implemented and run:
-  `scripts/seed-mongodb.mjs` (`npm run seed:mongodb`), `src/server/mongo/`. UI unchanged (still reads fixtures). Env
-  vars: `MONGODB_URI`, `MONGODB_DB`.
-- Verified 2026-12-21: `npx tsc --noEmit`, `npm run lint`, `npm run build` PASS; `npx playwright test` 50 passed (47 existing + 3 dealers-mapping tests in `tests/mongo-mapping.spec.ts`); seed run: 112 documents in `wheeler_pacing.dealers`, D001 read back correctly.
-- **Pending (owner):** rotate the Atlas database user's password (it was shared in chat) and update `MONGODB_URI` in `.env.local`.
-
-## Pending deliverables
-
-Phases 2–6 in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md). No Supabase code, no Route Handlers, no
-environment variables, no deployment exist yet.
-
-## Latest test results (executed 2026-12-20 on this working tree)
+## Latest test results (executed 2026-12-24 on this working tree)
 
 | Gate | Command | Result |
 | --- | --- | --- |
-| TypeScript | `npx tsc --noEmit` | PASS (exit 0, no diagnostics) |
-| ESLint | `npm run lint` | PASS (exit 0, no output) |
-| Production build | `npm run build` (Next.js 16.5.3, Turbopack) | PASS — `/`, `/_not-found`, `/pacing` prerendered static |
-| Playwright | `npx playwright test` (with `CHROME_PATH` pointing at a local Chromium) | PASS — 11 passed |
+| TypeScript | `npm run typecheck` | PASS (exit 0) |
+| ESLint | `npm run lint` | PASS (exit 0) |
+| Production build | `npm run build` | PASS — `/login` static; data pages and `/profile` partial prerender; `/api/feed/import` dynamic |
+| Playwright | `npm test` (with `CHROME_PATH`) | PASS — 99 passed |
+| Auth seed | `npm run seed:auth` | PASS — `roles`: admin, emp. Collections `users` and `roles` present |
+| Mongo login | browser on `next start` :3100 | PASS — `admin` and `emp` users signed in; wrong password showed “Invalid username or password.”; Sign out returned to `/login` |
+| Manager users | MongoDB `users` | PASS — 9 manager `emp` accounts; hashed passwords verified; Kavita signed in on `/login` and opened `/pacing` and `/overview` |
+| Admin user | MongoDB `users` | PASS — `admin@admin.com` stored as `admin` with a hashed password; signed in on `/login` and opened `/pacing` and `/report` |
+| Profile page | browser on `next start` :3100 | PASS — admin saw `admin@admin.com` / Admin; Kavita saw `Kavita` / Employee; header Profile link present on Pacing and Overview |
+| Profile password | browser on `next start` :3100 | PASS — wrong current password and mismatched new passwords were rejected; Kavita updated her password, the old password failed login, the new password worked, and the original password was restored |
+| Admin add employee | browser on `next start` :3100 | PASS — admin saw Add employee on `/profile`; duplicate username was rejected; a new emp login was added, signed in, and did not see the Add employee form. The temporary verification user was removed afterwards |
+| Profile layout | browser on `next start` :3100 | PASS — admin `/profile` showed two cards (account/password and Add employee chips); emp `/profile` showed one centered account card and no Add employee form. Wrong current password and duplicate username still showed their errors. Pacing header and tables were unchanged |
+| Sample import | `npm run import:feed` (earlier this day) | PASS — 12 / 75 / 1608 / 766; `ids_without_data` `9000000099` |
+| Unauthenticated routes | `/`, `/pacing`, `/pacing/A001`, `/overview`, `/overview/D001`, `/overview/managers/kavita`, `/report`, `/profile` | Redirect to `/login` only |
+| Unauthenticated API | `POST /api/feed/import` | 401 |
+| Name search | former dealer names in the working tree (earlier this day) | 0 hits |
 
-Counts verified: fixtures contain 112 accounts (5 managers, 5 account categories, 12 locations) and 1,644 campaigns
-(18 campaign categories). Test list: see `tests/pacing-dashboard.spec.ts`.
-
-What these results do **not** prove: pixel accuracy (visual comparison was manual), behaviour with real data, anything
-about Supabase/Vercel.
+What these results do **not** prove: pixel accuracy, real Wheeler feed rows, S3 download, or a private GitHub repository.
 
 ## Known issues
 
-1. ~~All Phase 1 work is uncommitted.~~ **Resolved 2026-12-20:** documentation and the Phase 1 application, tests and
-   scripts are now committed on `main` (see `git log`). A GitHub remote (`origin`) is configured and `main` has been
-   pushed to it (verified 2026-12-21).
-2. **The original reference screenshots are not in the repository.** `tools/compare.mjs` reads them from a Cursor
-   assets folder on the original developer's machine (hard-coded Windows path). Downscaled copies exist only inside
-   `docs/screenshots/compare-*.png`. Without the originals the visual comparison cannot be repeated.
-3. Visual comparison was manual; no numeric pixel-diff exists (`pixelmatch` is installed but unused).
-4. Documented visual differences: see [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) (Phase 1, "Known differences").
-5. Playwright tests need `npm run build` first and, on machines without Playwright's bundled browser, a
-   `CHROME_PATH`. The bundled-browser download hung on the original machine, so the default
-   (`npx playwright install chromium`) path is **unverified**.
-6. Tests assert fixture-specific values (KPI figures); they will need updating in Phase 4 when real data replaces fixtures.
+1. Git history still contains the old dealer names. The GitHub repository must be made private.
+2. The original reference screenshots are not in the repository.
+3. Visual comparison was manual; no numeric pixel-diff exists.
+4. Playwright tests need `npm run build` first and, on some machines, `CHROME_PATH`.
+5. Tests assert fixture-specific values; they will need updating when real data replaces fixtures.
+6. The Pacing spend KPI still shows `$2,09,281` from the original fixture totals. Account names and the budget KPI were replaced; this spend total was left so the category fixture still reconciles.
+7. Login users that previously lived in a git-ignored JSON file are not in MongoDB until they are added again with `npm run auth:user`.
 
 ## Blockers
 
-- MongoDB (TD-011): the Atlas password was shared in chat and must be rotated by the owner.
-- None for documentation work.
-- For Phase 2: read-only access to the existing Supabase project (and a safe way to hold its credentials locally,
-  never in the repository) is required and has not been provided or verified.
+- Make the GitHub repository private before any real feed file is used.
+- Rotate the MongoDB Atlas password that was shared in chat.
+- Send Luke: Wheeler requester, Vercel/GitHub owner, manager hours and time zone, months of history, and the Wheeler Google Ads ID list.
+- Decide with Wheeler who fills Master Sheet `campaign_id`. Join by name is not allowed later.
+- Do not commit Luke's confidential guide, the answer note, or any real feed file.
 
-## Decisions awaiting approval
+## Owner actions this coding round cannot finish
 
-- Where to keep the original reference screenshots (proposal: copy them into `docs/reference/` and point
-  `tools/compare.mjs` at that folder).
-- Phase 2 audit report location/name (proposal: `docs/project-management/PHASE_2_AUDIT_REPORT.md`).
-- Whether Phase 1 receives a formal owner sign-off (currently "conditionally accepted").
-- Which Supabase key type each server-side query path uses, and the RLS posture of the relevant tables (to be
-  proposed from Phase 2 findings; decided in Phase 3).
+- Private repository (history still has old names).
+- Atlas password rotation and `.env.local` update.
+- Luke's four missing answers and the 10-digit Ads ID list.
+- Master Sheet `campaign_id` ownership.
+- Keep confidential notes and real feed files out of git.
 
 ## Status history
 
 | Date | Change |
 | --- | --- |
-| 2026-12-22 | Report page (No-Budget Report tab) built to the reference screenshots with fixtures and the shared filter area (`docs/REPORT_PAGE.md`). Pacing and Overview unchanged. Phase status unchanged. |
-| 2026-12-22 | Overview page rebuilt to the reference screenshots with fixtures and the shared filter area (`docs/OVERVIEW_PAGE.md`). Pacing behaviour unchanged. Phase status unchanged. |
-| 2026-12-21 | TD-011: MongoDB Atlas holds only a `dealers` collection (112 dealers, 9 roster fields; scoped partial reversal of TD-008). `sample_mflix` dropped. Seed script and server-only helper added and run. UI unchanged. |
-| 2026-12-21 | Overview page added (TD-009): read-only view of the master Excel workbook via a git-ignored JSON snapshot. Pacing UI, fixtures and phase status unchanged. |
-| 2026-12-21 | Architecture decision TD-008: Supabase PostgreSQL is the sole database; MongoDB Atlas and synchronization cancelled (supersedes TD-003). Roadmap revised to six phases. Phase 1 status unchanged; Phase 2 remains next, not started. Documentation only. |
-| 2026-12-20 | Phase 1 completed, conditionally accepted. Project-management documentation created. Phase 2 designated next/current, not started. |
+| 2026-12-24 | Profile page layout refresh (TD-019). |
+| 2026-12-24 | Admin can add emp manager logins from Profile (TD-018). |
+| 2026-12-24 | Profile password update added (TD-017). |
+| 2026-12-24 | Profile page added (TD-016). |
+| 2026-12-24 | Admin user `admin@admin.com` added to MongoDB `users`. |
+| 2026-12-24 | Nine roster managers added as MongoDB `emp` login users. |
+| 2026-12-24 | TD-015: login users and roles moved to MongoDB (`admin`, `emp`). |
+| 2026-12-24 | Security gates and sample feed import: made-up fixtures, named-user login, git-ignored sample store. UI still on fixtures. Real feed data not loaded. |
+| 2026-12-22 | Report page (No-Budget Report tab) built to the reference screenshots with fixtures and the shared filter area. |
+| 2026-12-22 | Overview page rebuilt to the reference screenshots with fixtures and the shared filter area. |
+| 2026-12-21 | TD-011: MongoDB Atlas holds only roster collections. |
+| 2026-12-21 | Overview page added (TD-009) from the master Excel workbook. |
+| 2026-12-21 | Architecture decision TD-008 (later superseded by TD-012). |
+| 2026-12-20 | Phase 1 completed, conditionally accepted. |

@@ -84,7 +84,7 @@ test.describe("sorting on every table", () => {
   test("Pacing page: all four tabs", async ({ page }) => {
     await page.goto("/pacing");
     // narrow the data (sorting code is the same for any row count; 1,644 campaign rows would make this test very slow)
-    await page.getByRole("searchbox", { name: "Search" }).fill("harley");
+    await page.getByRole("searchbox", { name: "Search" }).fill("Dealer 0");
     await expect(page.locator(".wd-count:visible")).not.toHaveText("112 of 112 accounts");
     await auditTable(page, "Pacing by account", 12);
     for (const [tab, label] of [

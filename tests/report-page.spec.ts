@@ -23,11 +23,11 @@ test.describe("no-budget report model (fixture)", () => {
       expect(spends, g.account).toEqual([...spends].sort((a, b) => b - a));
       expect(g.insertable, g.account).toBe(g.campaigns.filter((c) => c.sheetRow === null).length);
     }
-    const bama = model.groups.find((g) => g.account === "Bama RV")!;
-    expect(bama.insertable).toBe(2);
-    expect(bama.campaigns.map((c) => c.spend)).toEqual([1123, 61]);
-    expect(model.groups.find((g) => g.account === "Broadway Greenville")!.insertable).toBe(0);
-    expect(model.groups.find((g) => g.account === "Youngblood RV")!.insertable).toBe(5);
+    const first = model.groups.find((g) => g.account === "Sample Report 01")!;
+    expect(first.insertable).toBe(2);
+    expect(first.campaigns.map((c) => c.spend)).toEqual([940, 48]);
+    expect(model.groups.find((g) => g.account === "Sample Report 03")!.insertable).toBe(0);
+    expect(model.groups.find((g) => g.account === "Sample Report 21")!.insertable).toBe(5);
   });
 });
 
@@ -100,42 +100,42 @@ test.describe("report page", () => {
   test("account groups show manager, campaign counts, insert buttons or the linked note", async ({ page }) => {
     await open(page);
 
-    const bama = groupBox(page, /^Bama RV/);
-    await expect(bama.getByRole("heading", { level: 3 })).toContainText("(2 campaigns, Kavita)");
-    await expect(bama.getByRole("button", { name: /Insert 2 rows into sheet/ })).toBeVisible();
-    const bamaTable = bama.getByRole("table", { name: "Bama RV campaigns" });
-    await expect(bamaTable.getByRole("columnheader")).toHaveText(["Campaign", "Category", "Spend", "Sheet link"]);
-    await expect(bamaTable.locator("tbody tr")).toHaveCount(2);
-    await expect(bamaTable.locator("tbody tr").first()).toContainText("WA | VLA Ads | Dothan");
-    await expect(bamaTable.locator("tbody tr").first()).toContainText("Uncategorized");
-    await expect(bamaTable.locator("tbody tr").first()).toContainText("$1,123");
-    await expect(bamaTable.locator("tbody tr").first()).toContainText("not in sheet");
+    const first = groupBox(page, /^Sample Report 01/);
+    await expect(first.getByRole("heading", { level: 3 })).toContainText("(2 campaigns, Kavita)");
+    await expect(first.getByRole("button", { name: /Insert 2 rows into sheet/ })).toBeVisible();
+    const firstTable = first.getByRole("table", { name: "Sample Report 01 campaigns" });
+    await expect(firstTable.getByRole("columnheader")).toHaveText(["Campaign", "Category", "Spend", "Sheet link"]);
+    await expect(firstTable.locator("tbody tr")).toHaveCount(2);
+    await expect(firstTable.locator("tbody tr").first()).toContainText("Sample | VLA Ads | North");
+    await expect(firstTable.locator("tbody tr").first()).toContainText("Uncategorized");
+    await expect(firstTable.locator("tbody tr").first()).toContainText("$940");
+    await expect(firstTable.locator("tbody tr").first()).toContainText("not in sheet");
 
-    const broadway = groupBox(page, /^Broadway Greenville/);
-    await expect(broadway.getByRole("heading", { level: 3 })).toContainText("(1 campaign, Shalini)");
-    await expect(broadway.getByRole("button")).toHaveCount(0);
-    await expect(broadway).toContainText("All already linked to a sheet row");
-    await expect(broadway).toContainText("needs a value filled in by hand");
-    await expect(broadway.locator("tbody tr")).toContainText("row 9");
+    const linked = groupBox(page, /^Sample Report 03/);
+    await expect(linked.getByRole("heading", { level: 3 })).toContainText("(1 campaign, Shalini)");
+    await expect(linked.getByRole("button")).toHaveCount(0);
+    await expect(linked).toContainText("All already linked to a sheet row");
+    await expect(linked).toContainText("needs a value filled in by hand");
+    await expect(linked.locator("tbody tr")).toContainText("row 9");
 
-    const store = groupBox(page, /^The RV Store/);
+    const store = groupBox(page, /^Sample Report 14/);
     await expect(store.locator("tbody tr")).toHaveCount(8);
-    await expect(store.locator("tbody tr").first()).toContainText("ACM : RVLA");
-    await expect(store.locator("tbody tr").first()).toContainText("$2,623");
+    await expect(store.locator("tbody tr").first()).toContainText("Sample : RVLA");
+    await expect(store.locator("tbody tr").first()).toContainText("$2,140");
     await expect(store.locator("tbody tr").first()).toContainText("row 12");
 
-    const young = groupBox(page, /^Youngblood RV/);
-    await expect(young.getByRole("button", { name: /Insert 5 rows into sheet/ })).toBeVisible();
+    const last = groupBox(page, /^Sample Report 21/);
+    await expect(last.getByRole("button", { name: /Insert 5 rows into sheet/ })).toBeVisible();
     // a campaign without a category shows a dash
-    await expect(young.locator("tbody tr").filter({ hasText: "WA | Search | Generic | Used" })).toContainText("\u2014");
+    await expect(last.locator("tbody tr").filter({ hasText: "Sample | Search | Generic | Used" })).toContainText("\u2014");
   });
 
   test("the export and insert actions are Phase 1 placeholders (they only show a notice)", async ({ page }) => {
     await open(page);
     await page.getByRole("button", { name: "Export No-Budget Report (.xlsx)" }).click();
     await expect(page.locator(".wd-toast")).toContainText("placeholder");
-    await groupBox(page, /^Bama RV/).getByRole("button", { name: /Insert 2 rows/ }).click();
-    await expect(page.locator(".wd-toast")).toContainText("Bama RV");
+    await groupBox(page, /^Sample Report 01/).getByRole("button", { name: /Insert 2 rows/ }).click();
+    await expect(page.locator(".wd-toast")).toContainText("Sample Report 01");
   });
 
   test("changing the dates and clicking Apply updates the period shown on the page", async ({ page }) => {
@@ -151,7 +151,7 @@ test.describe("report page", () => {
 
   test("Clear all filters resets the shared filters", async ({ page }) => {
     await open(page);
-    await page.getByRole("searchbox", { name: "Search" }).fill("moix");
+    await page.getByRole("searchbox", { name: "Search" }).fill("Dealer 03");
     await expect(page.locator(".wd-count")).not.toHaveText("112 of 112 accounts");
     await page.getByRole("button", { name: "Clear all filters" }).click();
     await expect(page.locator(".wd-count")).toHaveText("112 of 112 accounts");

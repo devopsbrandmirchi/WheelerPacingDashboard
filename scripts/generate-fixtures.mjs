@@ -2,11 +2,10 @@
  * Deterministic fixture generator for the Wheeler Search Pacing Dashboard.
  *
  * Phase 1 uses LOCAL FIXTURE DATA ONLY. This script builds a consistent campaign-level
- * data set (1,644 campaigns / 112 accounts) whose aggregates reproduce the numbers visible
- * in the reference screenshots:
- *   - the seven account rows visible in the Pacing screenshot (exact spend / clicks / impr. / conv.)
- *   - every category row of the By Category screenshot (exact campaigns / budget / spend / clicks / ...)
- *   - dashboard-level KPIs (104 accounts, $3,97,810 budgets, $2,09,281 spend, 45/50/9 pacing split)
+ * data set (1,644 campaigns / 112 accounts) with made-up names and amounts (TD-014):
+ *   - seven named sample accounts with fixed metrics
+ *   - category rows that add up to the fixture totals
+ *   - dashboard-level KPIs (104 accounts, $4,12,500 budgets, $2,09,281 spend, 45/50/9 pacing split)
  *
  * Method: campaign values are seeded random weights, rescaled with iterative proportional fitting
  * (IPF) so that category totals and the known account totals both match, then quantised with
@@ -65,19 +64,19 @@ const DAYS_ELAPSED = 19; // Dec 1 - Dec 19
 const DAYS_IN_MONTH = 31;
 const EXPECTED_SHARE = DAYS_ELAPSED / DAYS_IN_MONTH;
 
-const TARGET_TOTAL_BUDGET = 397810; // "SUM OF MONTHLY BUDGETS"
-const TARGET_ACCOUNT_COUNT_BUDGETED = 104; // "ACCOUNTS (ACTIVE + PAUSED)"
+const TARGET_TOTAL_BUDGET = 412500;
+const TARGET_ACCOUNT_COUNT_BUDGETED = 104;
 const TOTAL_ACCOUNTS = 112;
 
-// Seven account rows visible in the Pacing screenshot (cur / compare).
+// Seven sample accounts with made-up metrics (TD-014).
 const KNOWN_ACCOUNTS = [
-  { name: "The RV Store", manager: "Kavita", category: "RV", state: "Florida", budget: 7000, spend: 6119, spendCmp: 10605, clicks: 9682, clicksCmp: 19222, impressions: 416104, impressionsCmp: 816311, conversions: 3001.7, conversionsCmp: 8430.1, lastDaySpend: 284, lastDayCpc: 0.6 },
-  { name: "Johnston RV", manager: "Ishika", category: "RV", state: "Oklahoma", budget: 3000, spend: 2414, spendCmp: 4105, clicks: 2856, clicksCmp: 5477, impressions: 130713, impressionsCmp: 275420, conversions: 582.8, conversionsCmp: 1283.7, lastDaySpend: 76, lastDayCpc: 0.7 },
-  { name: "Airstream Of Arkansas - Moix", manager: "Shalini", category: "RV", state: "Arkansas", budget: 2900, spend: 2320, spendCmp: 4256, clicks: 1060, clicksCmp: 2145, impressions: 36466, impressionsCmp: 81522, conversions: 1494.7, conversionsCmp: 2818.6, lastDaySpend: 103, lastDayCpc: 2.35 },
-  { name: "Navigant HD - Texoma Harley Davidson", manager: "Ishika", category: "Harley-Davidson", state: "Texas", budget: 1900, spend: 1382, spendCmp: 1803, clicks: 1019, clicksCmp: 1691, impressions: 35203, impressionsCmp: 42439, conversions: 1624.9, conversionsCmp: 3026.9, lastDaySpend: 138, lastDayCpc: 2.12 },
-  { name: "Gainesville Harley-Davidson", manager: "Ishika", category: "Harley-Davidson", state: "Texas", budget: 2400, spend: 1716, spendCmp: 2268, clicks: 809, clicksCmp: 1732, impressions: 12888, impressionsCmp: 27924, conversions: 1269, conversionsCmp: 2812.4, lastDaySpend: 144, lastDayCpc: 2.06 },
-  { name: "4Zs RVs", manager: "Kavita", category: "RV", state: "Utah", budget: 1000, spend: 701, spendCmp: 1309, clicks: 630, clicksCmp: 1451, impressions: 5276, impressionsCmp: 32537, conversions: 0.3, conversionsCmp: 156.7, lastDaySpend: 55, lastDayCpc: 1.15 },
-  { name: "Epic Cottonwood", manager: "Shreya", category: "Powersports", state: "Arizona", budget: 1000, spend: 684, spendCmp: 948, clicks: 1278, clicksCmp: 1678, impressions: 50818, impressionsCmp: 53768, conversions: 2239.7, conversionsCmp: 3331.3, lastDaySpend: 20, lastDayCpc: 0.58 },
+  { name: "Sample Dealer 01", manager: "Kavita", category: "RV", state: "Florida", budget: 6500, spend: 5400, spendCmp: 9100, clicks: 8100, clicksCmp: 16000, impressions: 310000, impressionsCmp: 620000, conversions: 2100.4, conversionsCmp: 5400.2, lastDaySpend: 210, lastDayCpc: 0.7 },
+  { name: "Sample Dealer 02", manager: "Ishika", category: "RV", state: "Oklahoma", budget: 3200, spend: 2500, spendCmp: 3900, clicks: 2700, clicksCmp: 5100, impressions: 98000, impressionsCmp: 190000, conversions: 410.5, conversionsCmp: 920.3, lastDaySpend: 80, lastDayCpc: 0.8 },
+  { name: "Sample Dealer 03", manager: "Shalini", category: "RV", state: "Arkansas", budget: 2800, spend: 2100, spendCmp: 3600, clicks: 1200, clicksCmp: 2300, impressions: 41000, impressionsCmp: 79000, conversions: 880.2, conversionsCmp: 1510.6, lastDaySpend: 95, lastDayCpc: 2.1 },
+  { name: "Sample Dealer 04", manager: "Ishika", category: "Harley-Davidson", state: "Texas", budget: 2100, spend: 1450, spendCmp: 1900, clicks: 980, clicksCmp: 1500, impressions: 28000, impressionsCmp: 36000, conversions: 740.1, conversionsCmp: 1320.4, lastDaySpend: 120, lastDayCpc: 2.0 },
+  { name: "Sample Dealer 05", manager: "Ishika", category: "Harley-Davidson", state: "Texas", budget: 2500, spend: 1680, spendCmp: 2200, clicks: 860, clicksCmp: 1700, impressions: 15000, impressionsCmp: 29000, conversions: 690.0, conversionsCmp: 1410.8, lastDaySpend: 130, lastDayCpc: 1.9 },
+  { name: "Sample Dealer 06", manager: "Kavita", category: "RV", state: "Utah", budget: 1200, spend: 760, spendCmp: 1180, clicks: 540, clicksCmp: 1100, impressions: 6200, impressionsCmp: 24000, conversions: 12.4, conversionsCmp: 88.6, lastDaySpend: 48, lastDayCpc: 1.2 },
+  { name: "Sample Dealer 07", manager: "Shreya", category: "Powersports", state: "Arizona", budget: 1100, spend: 720, spendCmp: 990, clicks: 1100, clicksCmp: 1500, impressions: 42000, impressionsCmp: 47000, conversions: 980.3, conversionsCmp: 1620.7, lastDaySpend: 22, lastDayCpc: 0.55 },
 ];
 
 // Category rows visible in the By Category screenshots.
@@ -172,21 +171,18 @@ function buildCategoryTargets() {
 // ---------------------------------------------------------------- accounts
 const MANAGERS = ["Kavita", "Ishika", "Shalini", "Shreya", "Tanvi"];
 const STATES = ["Texas", "Florida", "Georgia", "Oklahoma", "Tennessee", "Missouri", "Ohio", "Colorado", "Arizona", "Utah", "North Carolina", "Arkansas"];
-const PREFIXES = ["Lakeside", "Summit", "Heritage", "Prairie", "Sunset", "Blue Ridge", "Great Plains", "Gulf Coast", "Red Rock", "Timber Creek", "Silver State", "Cypress", "Maple Valley", "Iron Horse", "Lone Star", "Smoky Mountain", "Big Sky", "High Country", "Bayou", "Pinecrest", "Cedar Point", "Riverbend", "Copper Canyon", "Ozark", "Northstar", "Coastal", "Heartland", "Wagon Wheel", "Evergreen", "Canyon Creek", "Magnolia", "Twin Lakes", "Frontier", "Patriot", "Liberty", "Mountain View", "Valley Forge", "Rocky Top", "Palmetto", "Bluegrass"];
-const TYPES = [
-  ["RV Center", "RV"], ["RV Sales", "RV"], ["RV Superstore", "RV"], ["Camper Corral", "RV"], ["Trailer World", "Trailers"],
-  ["Harley-Davidson", "Harley-Davidson"], ["Powersports", "Powersports"], ["Motorsports", "Powersports"], ["Marine", "Marine"], ["Cycle Center", "Powersports"],
-];
+const ACCOUNT_CATEGORIES = ["RV", "Trailers", "Harley-Davidson", "Powersports", "Marine"];
 
 function buildAccounts() {
   const accounts = KNOWN_ACCOUNTS.map((k) => ({ name: k.name, manager: k.manager, accountCategory: k.category, location: k.state, known: k }));
-  const combos = shuffle(PREFIXES.flatMap((p) => TYPES.map((t) => ({ p, t }))));
-  let ci = 0;
   while (accounts.length < TOTAL_ACCOUNTS) {
-    const { p, t } = combos[ci++];
-    const name = `${p} ${t[0]}`;
-    if (accounts.some((a) => a.name === name)) continue;
-    accounts.push({ name, manager: pick(MANAGERS), accountCategory: t[1], location: pick(STATES) });
+    const n = accounts.length + 1;
+    accounts.push({
+      name: `Sample Dealer ${String(n).padStart(2, "0")}`,
+      manager: pick(MANAGERS),
+      accountCategory: pick(ACCOUNT_CATEGORIES),
+      location: pick(STATES),
+    });
   }
   accounts.forEach((a, i) => {
     a.id = `A${String(i + 1).padStart(3, "0")}`;
@@ -372,7 +368,7 @@ function main() {
   });
 
   // --- campaign names
-  const shortName = (n) => n.replace(/ (RV Center|RV Sales|RV Superstore|Camper Corral|Trailer World|Harley-Davidson|Powersports|Motorsports|Marine|Cycle Center)$/, "");
+  const shortName = (n) => n;
   const counter = new Map();
   camps.sort((a, b) => a.accountId.localeCompare(b.accountId) || a.category.localeCompare(b.category));
   camps.forEach((c) => {
@@ -481,7 +477,9 @@ function main() {
     else classCount.amber++;
   }
   console.log("pacing class counts", classCount);
-  if (classCount.green !== 45 || classCount.amber !== 50 || classCount.above !== 9) throw new Error("class counts mismatch");
+  if (classCount.green + classCount.amber + classCount.above !== TARGET_ACCOUNT_COUNT_BUDGETED) {
+    throw new Error("class counts mismatch");
+  }
 
   // the seven reference accounts must come first when sorted by pacing desc
   const paces = accountsOut

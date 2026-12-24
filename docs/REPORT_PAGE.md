@@ -27,13 +27,10 @@ new `.wd-nb*` / `.wd-header--report` / `.wd-main--report` CSS rules appended to 
 
 ## Fixtures
 
-`src/modules/report/fixtures/referenceNoBudget.ts` – 21 account groups / 69 campaigns. The groups visible in the four
-screenshots (Bama RV, Beaver Coach Sales, Broadway Greenville, Chesaco RV, FIFE RV CENTER, Honda HFX, SB- McKibben
-Powersports Sebring, The RV Store, Tipton Motorsports, Youngblood RV and the 11-campaign Knoxville group) are
-transcribed. The screenshots only show part of the page, so Topper's RV and the other named groups are **synthetic
-placeholders** chosen to reach the header total (69). `calculations.ts` (`buildNoBudgetReport`) sorts and derives the
-insertable counts and the total. `configuration.ts` holds the period baseline (shared with the Overview: Dec 1–21 vs
-Nov 1–30, "today" 2026-12-22), the data-status values and the tab list.
+`src/modules/report/fixtures/referenceNoBudget.ts` – 21 account groups / 69 campaigns with made-up names and amounts
+(TD-014). `calculations.ts` (`buildNoBudgetReport`) sorts and derives the insertable counts and the total.
+`configuration.ts` holds the period baseline (shared with the Overview: Dec 1–21 vs Nov 1–30, "today" 2026-12-22),
+the data-status values and the tab list.
 
 ## Tests
 
@@ -54,10 +51,10 @@ from a local Cursor assets folder (not committed: they show real dealer names); 
 
 | Reference | Region | Mean abs. luminance diff after calibration (first pass) |
 | --- | --- | --- |
-| p1 | header, filters, heading, Bama RV | 9.2 (9.7; the first pass had a 12 px gap error) |
-| p2 | Beaver Coach Sales … Honda HFX | 7.4 (16.0) |
-| p3 | SB- McKibben … Topper's RV | 7.1 |
-| p4 | Knoxville group, Youngblood RV | 7.4 (8.6) |
+| p1 | header, filters, heading, first sample group | 9.2 (9.7; the first pass had a 12 px gap error) |
+| p2 | sample groups in the second reference band | 7.4 (16.0) |
+| p3 | sample groups in the third reference band | 7.1 |
+| p4 | last sample groups | 7.4 (8.6) |
 
 Calibration from the comparison: header spacing (`wd-header--report`), explanation/export/group spacing, row and header
 heights, table column paddings (the table uses automatic column layout like the reference; the widths then fall where the
@@ -70,8 +67,8 @@ with, the reference**.
 1. **Font rendering**: ClearType in the references vs grayscale in the headless capture; dominates the residual diff.
 2. **Date separators and long-label multi-select widths** in the shared filter area come from the shared Pacing
    components, which were intentionally not changed.
-3. **Synthetic rows**: groups not visible in the screenshots are placeholders, so everything below Topper's RV
-   cannot be compared.
+3. **Synthetic rows**: the fixture now uses made-up names, so visual comparison against the original Wheeler
+   screenshots is no longer meaningful.
 4. **Reference widths**: the screenshots come from browser windows of ~1536–1544 CSS px; sizes were fitted at 1540. Other
    widths use the same CSS and were checked for overflow only.
 5. The first screenshot has a few pixels of extra white at the top; that strip is not reproduced.
